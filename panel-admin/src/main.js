@@ -250,17 +250,21 @@ async function renderContentSources(editing = null) {
     const button = form.querySelector('button[type="submit"]');
     const feedback = document.querySelector('#source-feedback');
     const values = new FormData(form);
-    const sourceType = String(values.get('source_type'));
+    const sourceType = String(values.get('source_type') || '');
     const payload = {
-      name: String(values.get('name')).trim(),
+      name: String(values.get('name') || '').trim(),
       source_type: sourceType,
-      server_url: sourceType === 'xtream' ? String(values.get('server_url') || '').trim().replace(/\/$/, '') : null,
+      server_url: sourceType === 'xtream' ? String(values.get('server_url') || '').trim().replace(/\\/$/, '') : null,
       username: sourceType === 'xtream' ? String(values.get('username') || '').trim() : null,
       m3u_url: sourceType === 'm3u' ? String(values.get('m3u_url') || '').trim() : null,
       is_active: values.get('is_active') === 'on'
     };
     const password = String(values.get('password') || '');
     const validUrl = value => { try { const url = new URL(value); return ['http:','https:'].includes(url.protocol); } catch { return false; } };
+    if (!payload.name) {
+      feedback.textContent = 'Escribe un nombre para identificar la lista.';
+      return;
+    }
     if (sourceType === 'xtream' && (!validUrl(payload.server_url) || !payload.username || (!selected && !password))) {
       feedback.textContent = 'Completa la URL del servidor, el usuario y la contraseña de Xtream Codes.';
       return;
@@ -271,18 +275,25 @@ async function renderContentSources(editing = null) {
     }
     if (sourceType === 'xtream' && password) payload.password = password;
     else if (sourceType === 'm3u' || selected?.source_type !== 'xtream') payload.password = null;
+
     button.disabled = true;
     button.textContent = 'Guardando…';
-    let result;
-    if (selected) result = await supabase.from('content_sources').update(payload).eq('id', selected.id);
-    else result = await supabase.from('content_sources').insert(payload);
-    if (result.error) {
-      feedback.textContent = 'No se pudo guardar: ' + result.error.message;
+    feedback.textContent = 'Conectando con la base de datos…';
+    try {
+      let result;
+      if (selected) result = await supabase.from('content_sources').update(payload).eq('id', selected.id);
+      else result = await supabase.from('content_sources').insert(payload);
+      if (result.error) {
+        feedback.textContent = 'No se pudo guardar: ' + result.error.message;
+        return;
+      }
+      await renderContentSources();
+    } catch (error) {
+      feedback.textContent = 'Error al guardar: ' + (error?.message || 'No se pudo completar la solicitud.');
+    } finally {
       button.disabled = false;
       button.textContent = selected ? 'Guardar cambios' : 'Guardar lista';
-      return;
     }
-    renderContentSources();
   });
   document.querySelector('#reload-sources').onclick = () => renderContentSources();
   document.querySelector('#cancel-edit')?.addEventListener('click', () => renderContentSources());
