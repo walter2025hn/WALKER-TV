@@ -167,7 +167,7 @@ async function requestActivation() {
     showActivationGate(result.code, result.status === 'active' ? 'Dispositivo autorizado. Iniciando WALKER TV…' : 'Código generado. Escríbelo en el panel para activar este dispositivo.');
     if (result.status === 'active') return closeActivationGate();
     await pollActivation();
-    if (!activationPoll) activationPoll = setInterval(pollActivation, 5000);
+    if (!appStarted && !activationPoll) activationPoll = setInterval(pollActivation, 5000);
   } catch (error) {
     showActivationGate('··········', error.message || 'No se pudo generar el código. Comprueba tu conexión.', true);
   } finally {
