@@ -111,7 +111,7 @@ function renderDashboard(active = 'overview') {
 
 function pageContent(active) {
   if (active === 'overview') return `
-    <div class="welcome-banner"><div><span class="eyebrow">BIENVENIDO AL CENTRO DE CONTROL</span><h2>Todo WALKER TV,<br><em>bajo control.</em></h2><p>Desde aquí podrás gestionar las licencias, los equipos y el contenido de tu plataforma.</p></div><div class="banner-orbit"><div class="orbit-ring"></div><div class="orbit-core">🦅</div><span class="orbit-dot"></span></div></div>
+    <div class="welcome-banner"><div><span class="eyebrow">BIENVENIDO AL CENTRO DE CONTROL</span><h2>Todo WALKER TV,<br><em>bajo control.</em></h2><p>Desde aquí podrás gestionar las licencias, los equipos y el contenido de tu plataforma.</p></div><div class="banner-orbit"><div class="orbit-ring"></div><div class="orbit-core"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div><span class="orbit-dot"></span></div></div>
     <div class="section-title"><div><h3>Administración</h3><p>Accesos directos a las herramientas principales</p></div></div>
     <div class="feature-grid">
       <button class="feature-card" data-page="codes"><div class="feature-icon purple">${icon('key')}</div><h3>Códigos de activación</h3><p>Crea y administra códigos, duración y estados.</p><span>Administrar <b>↗</b></span></button>
