@@ -189,7 +189,8 @@ export default async function handler(req, res) {
       if (error) throw new Error('Error guardando catálogo: ' + error.message);
       imported += payload.length;
     }
-    return json(res, 200, { imported, message: 'Catálogo importado correctamente.' });
+    const detail = rows._episodeImportSummary || rows._episodeImportWarning || '';
+    return json(res, 200, { imported, message: 'Catálogo importado correctamente.' + (detail ? ' ' + detail : '') });
   } catch (error) {
     return json(res, 500, { error: error?.message || 'No se pudo importar el catálogo.' });
   }
