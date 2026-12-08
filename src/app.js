@@ -47,7 +47,7 @@ function settingsPage(){
 }
 function applyAppearance(){
  const palettes={
-  ocean:{bg:'#080910',panel:'#111522',panel2:'#171c2b,surface:'#151b2a',text:'#f7f7fc',muted:'#9299ae',accent:'#087cff',accent2:'#28c8ff'},
+  ocean:{bg:'#080910',panel:'#111522',panel2:'#171c2b',surface:'#151b2a',text:'#f7f7fc',muted:'#9299ae',accent:'#087cff',accent2:'#28c8ff'},
   violet:{bg:'#0d0915',panel:'#191326',panel2:'#241a35',surface:'#20172e',text:'#fbf7ff',muted:'#b1a2c3',accent:'#9665f5',accent2:'#d0a8ff'},
   emerald:{bg:'#07110f',panel:'#10201c',panel2:'#19302a',surface:'#142720',text:'#f1fff9',muted:'#91b3a5',accent:'#10a783',accent2:'#62e6b8'},
   rose:{bg:'#140b12',panel:'#21131e',panel2:'#321c2b',surface:'#291824',text:'#fff6fb',muted:'#c3a0b4',accent:'#e05b87',accent2:'#ff9fbd'},
