@@ -70,18 +70,39 @@ export default async function handler(req, res) {
       const body = await response.text();
       if (body.length > 20 * 1024 * 1024) throw new Error('La lista M3U supera el límite de 20 MB.');
       rows = parseM3U(body);
-    } else if (source.source_type === 'xtream') {
-      const base = source.server_url.replace(/\/$/, '');
-      const params = new URLSearchParams({ username: source.username, password: source.password || '' });
+    } else if (String(source.source_type || '').trim().toLowerCase().replace(/[ _-]+/g, '') === 'xtream' || String(source.source_type || '').trim().toLowerCase().includes('xtream')) {
+      if (!source.server_url || !source.username || !source.password) {
+        throw new Error('La fuente Xtream está incompleta en la base de datos. Abre Editar en WALKER TV y vuelve a guardar la URL, el usuario y la contraseña.');
+      }
+      let parsedBase;
+      try { parsedBase = new URL(source.server_url); } catch { throw new Error('La URL del servidor Xtream no es válida.'); }
+      if (!['http:', 'https:'].includes(parsedBase.protocol)) throw new Error('El servidor Xtream debe usar http:// o https://.');
+      const base = parsedBase.href.replace(/\\/$/, '');
+      const params = new URLSearchParams({ username: source.username, password: source.password });
       const api = base + '/player_api.php?' + params.toString();
-      const [live, vod, series, liveCats, vodCats, seriesCats] = await Promise.all([
-        readJson(api + '&action=get_live_streams'),
-        readJson(api + '&action=get_vod_streams'),
-        readJson(api + '&action=get_series'),
-        readJson(api + '&action=get_live_categories'),
-        readJson(api + '&action=get_vod_categories'),
-        readJson(api + '&action=get_series_categories')
-      ]);
+      let live, vod, series, liveCats, vodCats, seriesCats;
+      try {
+        [live, vod, series, liveCats, vodCats, seriesCats] = await Promise.all([
+          readJson(api + '&action=get_live_streams'),
+          readJson(api + '&action=get_vod_streams'),
+          readJson(api + '&action=get_series'),
+          readJson(api + '&action=get_live_categories'),
+          readJson(api + '&action=get_vod_categories'),
+          readJson(api + '&action=get_series_categories')
+        ]);
+      } catch (apiError) {
+        // Algunos proveedores habilitan el catálogo M3U aunque limiten player_api.php.
+        const fallbackUrl = base + '/get.php?' + params.toString() + '&type=m3u_plus&output=ts';
+        const fallbackResponse = await fetch(fallbackUrl, { headers: { 'User-Agent': 'WALKER-TV-Catalog/1.0' } });
+        if (!fallbackResponse.ok) throw new Error('Xtream API: ' + apiError.message + '. Respaldo M3U: HTTP ' + fallbackResponse.status + '. Revisa los datos guardados y que el proveedor permita conexiones.');
+        const fallbackText = await fallbackResponse.text();
+        if (!fallbackText.trim().startsWith('#EXTM3U')) throw new Error('Xtream API: ' + apiError.message + '. El respaldo M3U no devolvió una lista válida. Verifica servidor, usuario y contraseña.');
+        if (fallbackText.length > 20 * 1024 * 1024) throw new Error('La lista Xtream supera el límite de 20 MB.');
+        rows = parseM3U(fallbackText);
+      }
+      if (rows.length) {
+        // El respaldo M3U ya produjo el catálogo; continúa al guardado común.
+      } else {
       const asArray = (value, label) => {
         if (Array.isArray(value)) return value;
         if (value && typeof value === 'object' && value.error) throw new Error('Xtream Codes: ' + value.error);
