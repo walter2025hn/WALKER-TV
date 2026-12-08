@@ -322,11 +322,47 @@ async function renderSourceItems(source, editingItem = null) {
     .select('*').eq('source_id', source.id).order('created_at', { ascending: false });
   if (error) {
     host.innerHTML = '<div class="source-alert error">No se pudo cargar el contenido. Ejecuta el SQL de contenido adicional que está en el repositorio.</div><button class="source-cancel" id="back-sources">Volver a las listas</button>';
-    document.querySelector('#back-sources').onclick = () => renderContentSources();
+    const searchInput = document.querySelector('#catalog-search');
+  const filterSelect = document.querySelector('#catalog-filter');
+  const applyCatalogFilters = () => {
+    const query = (searchInput?.value || '').trim().toLowerCase();
+    const kind = filterSelect?.value || 'all';
+    document.querySelectorAll('#catalog-items .catalog-item').forEach(card => {
+      const matchesText = (card.dataset.search || '').includes(query);
+      const matchesKind = kind === 'all' || card.dataset.kind === kind;
+      card.hidden = !(matchesText && matchesKind);
+    });
+    document.querySelectorAll('#catalog-items .series-group').forEach(group => {
+      const visible = [...group.querySelectorAll('.catalog-item')].some(card => !card.hidden);
+      group.hidden = !visible;
+      if (query && visible) group.open = true;
+    });
+  };
+  searchInput?.addEventListener('input', applyCatalogFilters);
+  filterSelect?.addEventListener('change', applyCatalogFilters);
+  document.querySelector('#back-sources').onclick = () => renderContentSources();
     return;
   }
   const editing = editingItem ? items.find(item => item.id === editingItem) : null;
   const typeNames = {channel:'Canal',movie:'Película',series:'Serie',episode:'Episodio'};
+  const renderItemCard = item => `
+    <article class="source-item catalog-item" data-kind="${item.content_type}" data-search="${escapeHtml((item.title+' '+(item.category||'')+' '+(item.parent_title||'')).toLowerCase())}">
+      <div class="source-item-top"><span class="source-type-badge">${typeNames[item.content_type] || 'Contenido'}${item.is_imported?' · IMPORTADO':' · MANUAL'}</span><span class="source-state ${item.is_active?'on':'off'}">${item.is_active?'Visible':'Oculto'}</span></div>
+      <h4>${escapeHtml(item.title)}</h4><p>${escapeHtml(item.category || item.parent_title || 'Sin categoría')}</p>
+      <div class="source-actions"><button data-edit-item="${item.id}">Editar</button><button data-toggle-item="${item.id}" data-active="${item.is_active}">${item.is_active?'Ocultar':'Mostrar'}</button><button class="danger" data-delete-item="${item.id}">Eliminar</button></div>
+    </article>`;
+  const episodes = items.filter(item => item.content_type === 'episode');
+  const groupedEpisodes = new Map();
+  for (const episode of episodes) {
+    const key = (episode.parent_title || 'Sin serie asignada').toLowerCase();
+    if (!groupedEpisodes.has(key)) groupedEpisodes.set(key, []);
+    groupedEpisodes.get(key).push(episode);
+  }
+  const catalogueHtml = items.filter(item => item.content_type !== 'episode').map(item => {
+    if (item.content_type !== 'series') return renderItemCard(item);
+    const children = groupedEpisodes.get(item.title.toLowerCase()) || [];
+    return `<details class="series-group"><summary><span>${escapeHtml(item.title)}</span><small>${children.length} episodio(s)</small></summary>${renderItemCard(item)}<div class="episode-list">${children.length ? children.map(renderItemCard).join('') : '<p class="source-empty">Esta serie todavía no tiene episodios importados.</p>'}</div></details>`;
+  }).join('') + [...groupedEpisodes.entries()].filter(([key]) => !items.some(item => item.content_type==='series' && item.title.toLowerCase()===key)).map(([key, children]) => `<details class="series-group"><summary><span>${escapeHtml(children[0]?.parent_title || 'Episodios sin serie')}</span><small>${children.length} episodio(s)</small></summary><div class="episode-list">${children.map(renderItemCard).join('')}</div></details>`).join('');
   host.innerHTML = `
     <div class="sources-intro"><div><span class="eyebrow">ADMINISTRACIÓN POR LISTA</span><h2>${escapeHtml(source.name)}</h2><p>Catálogo importado de la lista y contenido que agregues manualmente.</p></div><div class="source-actions"><span class="source-count">${items.length} elemento(s)</span><button type="button" id="import-source-catalog">Importar / actualizar catálogo</button></div></div>
     <div class="source-layout">
@@ -343,16 +379,14 @@ async function renderSourceItems(source, editingItem = null) {
         <div class="source-form-actions"><button class="primary-button" type="submit">${editing?'Guardar cambios':'Añadir contenido'} <span>→</span></button>${editing?'<button class="source-cancel" type="button" id="cancel-item-edit">Cancelar</button>':''}<button class="source-cancel" type="button" id="back-sources">Volver a las listas</button></div>
         <p class="source-feedback" id="item-feedback" role="status"></p>
       </form>
-      <section class="source-list"><div class="source-list-heading"><h3>Contenido de esta lista</h3><span>${items.length} registros</span></div>
-      ${items.length ? items.map(item => `
-        <article class="source-item">
-          <div class="source-item-top"><span class="source-type-badge">${typeNames[item.content_type] || 'Contenido'}${item.is_imported?' · IMPORTADO':' · MANUAL'}</span><span class="source-state ${item.is_active?'on':'off'}">${item.is_active?'Visible':'Oculto'}</span></div>
-          <h4>${escapeHtml(item.title)}</h4><p>${escapeHtml(item.category || item.parent_title || item.stream_url)}</p>
-          <div class="source-actions"><button data-edit-item="${item.id}">Editar</button><button data-toggle-item="${item.id}" data-active="${item.is_active}">${item.is_active?'Ocultar':'Mostrar'}</button><button class="danger" data-delete-item="${item.id}">Eliminar</button></div>
-        </article>`).join('') : '<div class="source-empty">Todavía no hay contenido agregado manualmente a esta lista.</div>'}
+      <section class="source-list"><div class="source-list-heading"><h3>Catálogo de esta lista</h3><span>${items.length} registros</span></div>
+      <div class="catalog-stats"><span>TV en vivo <b>${items.filter(x=>x.content_type==='channel').length}</b></span><span>Películas <b>${items.filter(x=>x.content_type==='movie').length}</b></span><span>Series <b>${items.filter(x=>x.content_type==='series').length}</b></span><span>Episodios <b>${episodes.length}</b></span></div>
+      <input id="catalog-search" class="catalog-search" type="search" placeholder="Buscar por nombre o categoría…">
+      <select id="catalog-filter" class="catalog-filter"><option value="all">Todo el contenido</option><option value="channel">TV en vivo</option><option value="movie">Películas</option><option value="series">Series</option><option value="episode">Episodios</option></select>
+      <div id="catalog-items">${items.length ? catalogueHtml : '<div class="source-empty">Todavía no hay contenido. Pulsa “Importar / actualizar catálogo” para cargar lo que contiene la lista.</div>'}</div>
       </section>
     </div>
-    <div class="source-security-note"><b>Nota:</b> aquí puedes agregar contenido adicional. La importación automática del catálogo original M3U/Xtream requiere conectar un servicio de sincronización seguro.</div>`;
+    <div class="source-security-note"><b>Modo catálogo:</b> WALKER TV organiza y administra los datos de tus listas. No incluye reproductor ni inicia transmisiones desde este panel.</div>`;
   document.querySelector('#back-sources').onclick = () => renderContentSources();
   document.querySelector('#import-source-catalog').addEventListener('click', async (event) => {
     const button = event.currentTarget;
