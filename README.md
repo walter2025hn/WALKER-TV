@@ -23,3 +23,8 @@ npm start
 npm run dist
 ```
 El instalador se genera en `release`. Las imágenes de demostración requieren Internet.
+
+
+## Activación por código
+
+La aplicación de Windows muestra un código único por dispositivo. El administrador lo autoriza desde el panel WALKER TV, en **Códigos de activación**. El equipo consulta el estado automáticamente y entra cuando se activa. Para habilitar el servicio, ejecuta primero `panel-admin/sql/activation-codes.sql` en Supabase SQL Editor y espera el despliegue del panel.
