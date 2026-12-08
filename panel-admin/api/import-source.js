@@ -3,11 +3,11 @@ import { createClient } from '@supabase/supabase-js';
 const json = (res, status, body) => res.status(status).setHeader('Content-Type', 'application/json').send(body);
 
 function parseM3U(text) {
-  const lines = text.replace(/^\\uFEFF/, '').split(/\\r?\\n/);
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   const entries = [];
   let meta = '';
   let groupOverride = '';
-  const attr = (line, name) => line.match(new RegExp('(?:^|\\\\s)' + name + '="([^"]*)"', 'i'))?.[1] || null;
+  const attr = (line, name) => line.match(new RegExp('(?:^|\\s)' + name + '="([^"]*)"', 'i'))?.[1] || null;
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
@@ -20,12 +20,12 @@ function parseM3U(text) {
     const logo = attr(meta, 'tvg-logo');
     const lower = (group + ' ' + title + ' ' + line).toLowerCase();
     const seriesGroup = /serie|series|tv show|temporada|season/.test(group.toLowerCase());
-    const episodeMatch = title.match(/^(.*?)(?:\\s+|[._-])(?:s(\\d{1,2})e(\\d{1,3})|temporada[ ._-]?(\\d+)[ ._-]?(?:episodio|capitulo)[ ._-]?(\\d+))/i);
+    const episodeMatch = title.match(/^(.*?)(?:\s+|[._-])(?:s(\d{1,2})e(\d{1,3})|temporada[ ._-]?(\d+)[ ._-]?(?:episodio|capitulo)[ ._-]?(\d+))/i);
     const looksMovie = /pel[ií]cula|movie|vod|cine|film/.test(lower);
-    const looksSeries = seriesGroup || /serie|series|season|episodio|cap[ií]tulo|s\\d{1,2}e\\d{1,3}/i.test(lower);
+    const looksSeries = seriesGroup || /serie|series|season|episodio|cap[ií]tulo|s\d{1,2}e\d{1,3}/i.test(lower);
     if (looksSeries && episodeMatch) {
       const parent = episodeMatch[1].replace(/[._-]+/g, ' ').trim() || title;
-      const seriesId = 'm3u-series:' + parent.toLowerCase().replace(/\\s+/g, '-');
+      const seriesId = 'm3u-series:' + parent.toLowerCase().replace(/\s+/g, '-');
       entries.push({ external_id: seriesId, content_type: 'series', title: parent.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: logo });
       entries.push({ external_id: 'm3u-episode:' + line, content_type: 'episode', title: title.slice(0,180), parent_title: parent.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: logo });
     } else {
