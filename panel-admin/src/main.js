@@ -1,0 +1,143 @@
+import { createClient } from '@supabase/supabase-js';
+import './styles.css';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const root = document.querySelector('#app');
+
+let supabase;
+let currentUser = null;
+
+const icon = (name) => {
+  const paths = {
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    key:'<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8-8L21 6.4l-2 2 1.5 1.5-2 2-1.5-1.5-3.4 3.4"/>',
+    tv:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 2 4 3 4-3M8 22h8"/>',
+    devices:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M11 18h2"/>',
+    settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/>',
+    logout:'<path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
+    menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+    shield:'<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>'
+  };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.grid}</svg>`;
+};
+
+function renderLogin(message = '') {
+  root.innerHTML = `
+    <main class="auth-layout">
+      <section class="auth-art">
+        <div class="auth-glow"></div>
+        <div class="brand-lockup"><div class="brand-mark">W</div><span>WALKER <b>TV</b></span></div>
+        <div class="auth-copy"><span class="eyebrow">CENTRO DE CONTROL</span><h1>Tu plataforma.<br><em>Tu control.</em></h1><p>Administra activaciones, dispositivos y fuentes de contenido desde un solo lugar.</p></div>
+        <div class="auth-foot">PANEL ADMIN WALKER TV <span>•</span> ACCESO PRIVADO</div>
+      </section>
+      <section class="auth-side">
+        <form class="login-card" id="login-form">
+          <div class="mobile-brand"><div class="brand-mark">W</div><strong>WALKER TV</strong></div>
+          <span class="eyebrow">BIENVENIDO DE NUEVO</span>
+          <h2>Iniciar sesión</h2>
+          <p class="muted">Ingresa con tu cuenta de administrador.</p>
+          <label for="email">Correo electrónico</label>
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="admin@tudominio.com" required />
+          <label for="password">Contraseña</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+          <div class="form-message" role="status">${escapeHtml(message)}</div>
+          <button class="primary-button" type="submit">Entrar al panel <span>→</span></button>
+          <div class="secure-note">${icon('shield')} Acceso protegido por Supabase Authentication</div>
+        </form>
+      </section>
+    </main>`;
+  document.querySelector('#login-form').addEventListener('submit', signIn);
+}
+
+async function signIn(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const button = event.currentTarget.querySelector('button');
+  button.disabled = true;
+  button.textContent = 'Verificando acceso…';
+  const { error } = await supabase.auth.signInWithPassword({
+    email: String(form.get('email')).trim(),
+    password: String(form.get('password'))
+  });
+  if (error) {
+    renderLogin(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
+    return;
+  }
+  await loadSession();
+}
+
+async function loadSession() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return renderLogin();
+  currentUser = user;
+  const { data, error } = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (error || !data) {
+    await supabase.auth.signOut();
+    return renderLogin(error ? 'No se pudo verificar el permiso de administrador. Revisa la política SQL del proyecto.' : 'Esta cuenta no tiene permisos de administrador.');
+  }
+  renderDashboard();
+}
+
+function renderDashboard(active = 'overview') {
+  const sections = [
+    ['overview','grid','Resumen'],
+    ['codes','key','Códigos de activación'],
+    ['content','tv','Fuentes de contenido'],
+    ['devices','devices','Dispositivos'],
+    ['settings','settings','Configuración']
+  ];
+  root.innerHTML = `
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="side-brand"><div class="brand-mark">W</div><div><strong>WALKER TV</strong><small>ADMIN CONSOLE</small></div></div>
+        <div class="workspace-label">PLATAFORMA</div>
+        <nav>${sections.map(([id,ico,label]) => `<button class="nav-item ${active===id?'active':''}" data-page="${id}">${icon(ico)}<span>${label}</span>${id==='codes'?'<i class="nav-dot"></i>':''}</button>`).join('')}</nav>
+        <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">${escapeHtml((currentUser?.email || 'A').slice(0,1).toUpperCase())}</div><div class="admin-meta"><b>Administrador</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
+      </aside>
+      <main class="main-area">
+        <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Abrir menú">${icon('menu')}</button><div class="crumb">WALKER TV <span>/</span> <b>${sections.find(s=>s[0]===active)?.[2]}</b></div><div class="topbar-right"><span class="status-pill"><i></i> SISTEMA CONECTADO</span><div class="top-avatar">${escapeHtml((currentUser?.email || 'A').slice(0,1).toUpperCase())}</div></div></header>
+        <section class="page-content">
+          <div class="page-heading"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${active==='overview'?'Resumen general':sections.find(s=>s[0]===active)?.[2]}</h1><p>Administra tu servicio WALKER TV de forma sencilla y segura.</p></div><span class="date-chip">PANEL ADMIN WALKER TV</span></div>
+          ${pageContent(active)}
+        </section>
+        <footer class="footer">PANEL ADMIN WALKER TV <span>•</span> CONSOLA PRIVADA</footer>
+      </main>
+    </div>`;
+  root.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', () => renderDashboard(btn.dataset.page)));
+  document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentUser = null; renderLogin(); });
+  document.querySelector('#mobile-menu').addEventListener('click', () => document.querySelector('#sidebar').classList.toggle('open'));
+}
+
+function pageContent(active) {
+  if (active === 'overview') return `
+    <div class="welcome-banner"><div><span class="eyebrow">BIENVENIDO AL CENTRO DE CONTROL</span><h2>Todo WALKER TV,<br><em>bajo control.</em></h2><p>Desde aquí podrás gestionar las licencias, los equipos y el contenido de tu plataforma.</p></div><div class="banner-orbit"><div class="orbit-ring"></div><div class="orbit-core">W</div><span class="orbit-dot"></span></div></div>
+    <div class="section-title"><div><h3>Administración</h3><p>Accesos directos a las herramientas principales</p></div></div>
+    <div class="feature-grid">
+      <button class="feature-card" data-page="codes"><div class="feature-icon purple">${icon('key')}</div><h3>Códigos de activación</h3><p>Crea y administra códigos, duración y estados.</p><span>Administrar <b>↗</b></span></button>
+      <button class="feature-card" data-page="content"><div class="feature-icon blue">${icon('tv')}</div><h3>Fuentes de contenido</h3><p>Prepara conexiones M3U y Xtream Codes.</p><span>Configurar <b>↗</b></span></button>
+      <button class="feature-card" data-page="devices"><div class="feature-icon green">${icon('devices')}</div><h3>Dispositivos</h3><p>Consulta los equipos vinculados a cada licencia.</p><span>Ver dispositivos <b>↗</b></span></button>
+    </div>
+    <div class="notice-card"><div class="notice-symbol">i</div><div><b>Configuración inicial</b><p>El acceso de administrador ya está preparado. Las operaciones de licencias y contenido se habilitarán al conectar las funciones seguras del servidor.</p></div></div>`;
+  const copy = {
+    codes:['Gestiona licencias de WALKER TV','Aquí podrás generar códigos, definir su duración, asignar dispositivos y bloquear accesos.','La gestión de códigos estará disponible cuando conectemos el servicio seguro de activación.'],
+    content:['Administra tus listas y proveedores','Aquí podrás registrar listas M3U o conexiones Xtream Codes para distribuir contenido autorizado.','Las credenciales se almacenarán cifradas en el servidor; no se guardarán en el navegador.'],
+    devices:['Controla los equipos autorizados','Consulta los dispositivos asociados a los códigos de activación y administra sus permisos.','La lista de dispositivos aparecerá cuando conectemos el servicio de activación.'],
+    settings:['Preferencias del panel','Ajustes generales y datos de la plataforma.','Más opciones estarán disponibles en la siguiente etapa.']
+  }[active];
+  return `<div class="empty-state"><div class="empty-icon">${icon(active==='codes'?'key':active==='content'?'tv':active==='devices'?'devices':'settings')}</div><span class="eyebrow">MÓDULO PREPARADO</span><h2>${copy[0]}</h2><p>${copy[1]}</p><div class="coming-soon">${copy[2]}</div></div>`;
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
+if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+  root.innerHTML = `<main class="config-error"><div class="brand-mark">W</div><span class="eyebrow">CONFIGURACIÓN PENDIENTE</span><h1>PANEL ADMIN WALKER TV</h1><p>El proyecto está preparado. Falta configurar las variables de entorno de Supabase para habilitar el inicio de sesión.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><p class="muted">Consulta el archivo README.md de esta carpeta para continuar.</p></main>`;
+} else {
+  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  supabase.auth.onAuthStateChange((_event, session) => {
+    if (!session) { currentUser = null; renderLogin(); }
+  });
+  loadSession();
+}
