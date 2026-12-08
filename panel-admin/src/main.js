@@ -40,7 +40,7 @@ function renderLogin(message = '') {
           <label for="email">Correo electrónico</label>
           <input id="email" name="email" type="email" autocomplete="username" placeholder="admin@tudominio.com" required />
           <label for="password">Contraseña</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+          <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña" required /><button class="password-toggle" type="button" id="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>
           <div class="form-message" role="status">${escapeHtml(message)}</div>
           <button class="primary-button" type="submit">Entrar al panel <span>→</span></button>
           <div class="secure-note">${icon('shield')} Acceso protegido por Supabase Authentication</div>
@@ -48,12 +48,21 @@ function renderLogin(message = '') {
       </section>
     </main>`;
   document.querySelector('#login-form').addEventListener('submit', signIn);
+  document.querySelector('#toggle-password').addEventListener('click', () => {
+    const field = document.querySelector('#password');
+    const toggle = document.querySelector('#toggle-password');
+    const visible = field.type === 'password';
+    field.type = visible ? 'text' : 'password';
+    toggle.textContent = visible ? 'Ocultar' : 'Mostrar';
+    toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    toggle.setAttribute('aria-pressed', String(visible));
+  });
 }
 
 async function signIn(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
-  const button = event.currentTarget.querySelector('button');
+  const button = event.currentTarget.querySelector('.primary-button');
   button.disabled = true;
   button.textContent = 'Verificando acceso…';
   const { error } = await supabase.auth.signInWithPassword({
