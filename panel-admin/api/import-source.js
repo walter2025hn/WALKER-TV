@@ -80,29 +80,39 @@ export default async function handler(req, res) {
       const base = parsedBase.href.replace(/\/$/, '');
       const params = new URLSearchParams({ username: source.username, password: source.password });
       const api = base + '/player_api.php?' + params.toString();
-      let live, vod, series, liveCats, vodCats, seriesCats;
-      try {
-        [live, vod, series, liveCats, vodCats, seriesCats] = await Promise.all([
-          readJson(api + '&action=get_live_streams'),
-          readJson(api + '&action=get_vod_streams'),
-          readJson(api + '&action=get_series'),
-          readJson(api + '&action=get_live_categories'),
-          readJson(api + '&action=get_vod_categories'),
-          readJson(api + '&action=get_series_categories')
-        ]);
-      } catch (apiError) {
-        // Algunos proveedores habilitan el catálogo M3U aunque limiten player_api.php.
+      // Consulta cada sección por separado: algunos proveedores no habilitan
+      // endpoints de categorías o una de las secciones, pero sí el resto.
+      const fetchSection = async (action) => {
+        try {
+          const value = await readJson(api + '&action=' + action);
+          return Array.isArray(value) ? value : null;
+        } catch {
+          return null;
+        }
+      };
+      const [liveResult, vodResult, seriesResult] = await Promise.all([
+        fetchSection('get_live_streams'),
+        fetchSection('get_vod_streams'),
+        fetchSection('get_series')
+      ]);
+      if (liveResult === null && vodResult === null && seriesResult === null) {
+        // Si ninguna sección Xtream está disponible, intenta la lista M3U.
         const fallbackUrl = base + '/get.php?' + params.toString() + '&type=m3u_plus&output=ts';
         const fallbackResponse = await fetch(fallbackUrl, { headers: { 'User-Agent': 'WALKER-TV-Catalog/1.0' } });
-        if (!fallbackResponse.ok) throw new Error('Xtream API: ' + apiError.message + '. Respaldo M3U: HTTP ' + fallbackResponse.status + '. Revisa los datos guardados y que el proveedor permita conexiones.');
+        if (!fallbackResponse.ok) throw new Error('Xtream API: no respondió ningún endpoint de catálogo. Respaldo M3U: HTTP ' + fallbackResponse.status + '. La URL del servidor puede necesitar una ruta adicional o el proveedor puede restringir el acceso.');
         const fallbackText = await fallbackResponse.text();
-        if (!fallbackText.trim().startsWith('#EXTM3U')) throw new Error('Xtream API: ' + apiError.message + '. El respaldo M3U no devolvió una lista válida. Verifica servidor, usuario y contraseña.');
+        if (!fallbackText.trim().startsWith('#EXTM3U')) throw new Error('El respaldo M3U no devolvió una lista válida. Verifica la URL completa del servidor y los datos de acceso.');
         if (fallbackText.length > 20 * 1024 * 1024) throw new Error('La lista Xtream supera el límite de 20 MB.');
         rows = parseM3U(fallbackText);
-      }
-      if (rows.length) {
-        // El respaldo M3U ya produjo el catálogo; continúa al guardado común.
       } else {
+        const live = liveResult || [];
+        const vod = vodResult || [];
+        const series = seriesResult || [];
+        const [liveCats, vodCats, seriesCats] = await Promise.all([
+          fetchSection('get_live_categories'),
+          fetchSection('get_vod_categories'),
+          fetchSection('get_series_categories')
+        ]);
       const asArray = (value, label) => {
         if (Array.isArray(value)) return value;
         if (value && typeof value === 'object' && value.error) throw new Error('Xtream Codes: ' + value.error);
