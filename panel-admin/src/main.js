@@ -171,6 +171,7 @@ function renderDashboard(active = 'overview') {
       </main>
     </div>`;
   root.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', () => renderDashboard(btn.dataset.page)));
+  if (active === 'content') renderContentSources();
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentUser = null; renderLogin(); });
   document.querySelector('#mobile-menu').addEventListener('click', () => document.querySelector('#sidebar').classList.toggle('open'));
 }
@@ -185,6 +186,7 @@ function pageContent(active) {
       <button class="feature-card" data-page="devices"><div class="feature-icon green">${icon('devices')}</div><h3>Dispositivos</h3><p>Consulta los equipos vinculados a cada licencia.</p><span>Ver dispositivos <b>↗</b></span></button>
     </div>
     <div class="notice-card"><div class="notice-symbol">i</div><div><b>Configuración inicial</b><p>El acceso de administrador ya está preparado. Las operaciones de licencias y contenido se habilitarán al conectar las funciones seguras del servidor.</p></div></div>`;
+  if (active === 'content') return '<div id="content-sources-root"><div class="empty-state"><div class="empty-icon">${icon(\'tv\')}</div><h2>Cargando fuentes…</h2></div></div>';
   const copy = {
     codes:['Gestiona licencias de WALKER TV','Aquí podrás generar códigos, definir su duración, asignar dispositivos y bloquear accesos.','La gestión de códigos estará disponible cuando conectemos el servicio seguro de activación.'],
     content:['Administra tus listas y proveedores','Aquí podrás registrar listas M3U o conexiones Xtream Codes para distribuir contenido autorizado.','Las credenciales se almacenarán cifradas en el servidor; no se guardarán en el navegador.'],
@@ -192,6 +194,109 @@ function pageContent(active) {
     settings:['Preferencias del panel','Ajustes generales y datos de la plataforma.','Más opciones estarán disponibles en la siguiente etapa.']
   }[active];
   return `<div class="empty-state"><div class="empty-icon">${icon(active==='codes'?'key':active==='content'?'tv':active==='devices'?'devices':'settings')}</div><span class="eyebrow">MÓDULO PREPARADO</span><h2>${copy[0]}</h2><p>${copy[1]}</p><div class="coming-soon">${copy[2]}</div></div>`;
+}
+
+
+async function renderContentSources(editing = null) {
+  const host = document.querySelector('#content-sources-root');
+  if (!host) return;
+  const { data: sources, error } = await supabase.from('content_sources')
+    .select('id,name,source_type,server_url,m3u_url,username,is_active,created_at')
+    .order('created_at', { ascending: false });
+  if (error) {
+    host.innerHTML = '<div class="source-alert error">No se pudieron cargar las listas. Ejecuta primero el SQL de configuración que está en el repositorio.</div>';
+    return;
+  }
+  const selected = editing ? sources.find(x => x.id === editing) : null;
+  host.innerHTML = `
+    <div class="sources-intro"><div><span class="eyebrow">BIBLIOTECA DE CONTENIDO</span><h2>Conecta tus listas</h2><p>Agrega proveedores Xtream Codes o enlaces M3U para administrar las fuentes de WALKER TV.</p></div><span class="source-count">${sources.length} fuente(s)</span></div>
+    <div class="source-layout">
+      <form class="source-form" id="source-form">
+        <div class="source-form-heading"><div><h3>${selected ? 'Editar fuente' : 'Añadir nueva lista'}</h3><p>Los datos de acceso quedan protegidos por las políticas de administrador.</p></div></div>
+        <label>Nombre para identificarla<input name="name" maxlength="80" placeholder="Ej. Mi proveedor principal" value="${escapeHtml(selected?.name || '')}" required></label>
+        <label>Tipo de lista<select name="source_type" id="source-type"><option value="xtream" ${(!selected || selected.source_type==='xtream')?'selected':''}>Xtream Codes</option><option value="m3u" ${selected?.source_type==='m3u'?'selected':''}>Lista M3U</option></select></label>
+        <div id="xtream-fields" ${selected?.source_type==='m3u'?'hidden':''}>
+          <label>URL del servidor<input name="server_url" type="url" placeholder="https://servidor.com:8080" value="${escapeHtml(selected?.server_url || '')}"></label>
+          <label>Usuario<input name="username" autocomplete="off" placeholder="Usuario Xtream" value="${escapeHtml(selected?.username || '')}"></label>
+          <label>Contraseña ${selected ? '<small>(déjala vacía para conservar la actual)</small>' : ''}<input name="password" type="password" autocomplete="new-password" placeholder="${selected?'Nueva contraseña (opcional)':'Contraseña Xtream'}" ${selected?'':'required'}></label>
+        </div>
+        <div id="m3u-fields" ${selected?.source_type==='m3u'?'':'hidden'}>
+          <label>URL de la lista M3U<input name="m3u_url" type="url" placeholder="https://ejemplo.com/lista.m3u" value="${escapeHtml(selected?.m3u_url || '')}"></label>
+        </div>
+        <label class="source-check"><input name="is_active" type="checkbox" ${selected?.is_active===false?'':'checked'}> Activar esta fuente</label>
+        <div class="source-form-actions"><button class="primary-button" type="submit">${selected?'Guardar cambios':'Guardar lista'} <span>→</span></button>${selected?'<button class="source-cancel" type="button" id="cancel-edit">Cancelar</button>':''}</div>
+        <p class="source-feedback" id="source-feedback" role="status"></p>
+      </form>
+      <section class="source-list"><div class="source-list-heading"><h3>Fuentes guardadas</h3><button type="button" id="reload-sources">Actualizar</button></div>
+      ${sources.length ? sources.map(source => `
+        <article class="source-item">
+          <div class="source-item-top"><span class="source-type-badge">${source.source_type==='xtream'?'XTREAM CODES':'M3U'}</span><span class="source-state ${source.is_active?'on':'off'}">${source.is_active?'Activa':'Pausada'}</span></div>
+          <h4>${escapeHtml(source.name)}</h4><p>${source.source_type==='xtream'?escapeHtml(source.server_url || ''):escapeHtml(source.m3u_url || '')}</p>
+          ${source.source_type==='xtream'?'<small>Usuario: '+escapeHtml(source.username || '')+' · Contraseña protegida</small>':''}
+          <div class="source-actions"><button data-edit-source="${source.id}">Editar</button><button data-toggle-source="${source.id}" data-active="${source.is_active}">${source.is_active?'Pausar':'Activar'}</button><button class="danger" data-delete-source="${source.id}">Eliminar</button></div>
+        </article>`).join('') : '<div class="source-empty">Todavía no has añadido listas. Usa el formulario para conectar tu primera fuente.</div>'}
+      </section>
+    </div>
+    <div class="source-security-note"><b>Importante:</b> guarda únicamente listas y credenciales que tengas autorización para utilizar. Esta pantalla registra las fuentes en la base de datos; la reproducción en la app requiere conectar el servicio de catálogo y el reproductor.</div>`;
+  const form = document.querySelector('#source-form');
+  const type = document.querySelector('#source-type');
+  const updateType = () => {
+    document.querySelector('#xtream-fields').hidden = type.value !== 'xtream';
+    document.querySelector('#m3u-fields').hidden = type.value !== 'm3u';
+  };
+  type.addEventListener('change', updateType);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const feedback = document.querySelector('#source-feedback');
+    const values = new FormData(form);
+    const sourceType = String(values.get('source_type'));
+    const payload = {
+      name: String(values.get('name')).trim(),
+      source_type: sourceType,
+      server_url: sourceType === 'xtream' ? String(values.get('server_url') || '').trim().replace(/\/$/, '') : null,
+      username: sourceType === 'xtream' ? String(values.get('username') || '').trim() : null,
+      m3u_url: sourceType === 'm3u' ? String(values.get('m3u_url') || '').trim() : null,
+      is_active: values.get('is_active') === 'on'
+    };
+    const password = String(values.get('password') || '');
+    const validUrl = value => { try { const url = new URL(value); return ['http:','https:'].includes(url.protocol); } catch { return false; } };
+    if (sourceType === 'xtream' && (!validUrl(payload.server_url) || !payload.username || (!selected && !password))) {
+      feedback.textContent = 'Completa la URL del servidor, el usuario y la contraseña de Xtream Codes.';
+      return;
+    }
+    if (sourceType === 'm3u' && !validUrl(payload.m3u_url)) {
+      feedback.textContent = 'Introduce una URL M3U válida que comience con http:// o https://.';
+      return;
+    }
+    if (sourceType === 'xtream' && password) payload.password = password;
+    button.disabled = true;
+    button.textContent = 'Guardando…';
+    let result;
+    if (selected) result = await supabase.from('content_sources').update(payload).eq('id', selected.id);
+    else result = await supabase.from('content_sources').insert(payload);
+    if (result.error) {
+      feedback.textContent = 'No se pudo guardar: ' + result.error.message;
+      button.disabled = false;
+      button.textContent = selected ? 'Guardar cambios' : 'Guardar lista';
+      return;
+    }
+    renderContentSources();
+  });
+  document.querySelector('#reload-sources').onclick = () => renderContentSources();
+  document.querySelector('#cancel-edit')?.addEventListener('click', () => renderContentSources());
+  document.querySelectorAll('[data-edit-source]').forEach(button => button.onclick = () => renderContentSources(button.dataset.editSource));
+  document.querySelectorAll('[data-toggle-source]').forEach(button => button.onclick = async () => {
+    const { error: updateError } = await supabase.from('content_sources').update({ is_active: button.dataset.active !== 'true' }).eq('id', button.dataset.toggleSource);
+    if (updateError) alert('No se pudo cambiar el estado: ' + updateError.message);
+    else renderContentSources();
+  });
+  document.querySelectorAll('[data-delete-source]').forEach(button => button.onclick = async () => {
+    if (!confirm('¿Eliminar esta fuente de contenido?')) return;
+    const { error: deleteError } = await supabase.from('content_sources').delete().eq('id', button.dataset.deleteSource);
+    if (deleteError) alert('No se pudo eliminar: ' + deleteError.message);
+    else renderContentSources();
+  });
 }
 
 function escapeHtml(value) {
