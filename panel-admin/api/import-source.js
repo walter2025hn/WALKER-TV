@@ -110,7 +110,7 @@ export default async function handler(req, res) {
     for (const chunk of chunks) {
       const payload = chunk.map(item => ({
         source_id: source.id, content_type: item.content_type, title: String(item.title || 'Sin título').slice(0,180),
-        stream_url: item.stream_url, category: item.category || null, poster_url: item.poster_url || null,
+        stream_url: item.stream_url, parent_title: item.parent_title || null, category: item.category || null, poster_url: item.poster_url || null,
         external_id: String(item.external_id).slice(0,1000), is_imported: true, is_active: true, created_by: userData.user.id
       }));
       const { error } = await db.from('content_items').upsert(payload, { onConflict: 'source_id,external_id' });
