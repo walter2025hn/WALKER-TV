@@ -42,8 +42,15 @@ export default async function handler(req, res) {
       const row = Array.isArray(data) ? data[0] : data;
       return send(res, 200, {
         status: row?.status || 'pending',
-        expiresAt: row?.expires_at || null
+        expiresAt: row?.expires_at || null,
+        contentSourceId: row?.content_source_id || null
       });
+    }
+
+    if (action === 'catalog') {
+      const { data, error } = await db.rpc('get_device_catalog', { p_device_id: deviceId });
+      if (error) throw error;
+      return send(res, 200, { items: Array.isArray(data) ? data : [] });
     }
 
     return send(res, 400, { error: 'Acción no reconocida.' });
