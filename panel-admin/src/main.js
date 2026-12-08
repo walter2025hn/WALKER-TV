@@ -38,14 +38,13 @@ function renderLogin(message = '', mode = 'signin', success = false) {
           <span class="eyebrow">${creating ? 'ÚNETE A WALKER TV' : 'BIENVENIDO DE NUEVO'}</span>
           <h2>${creating ? 'Crear cuenta' : 'Iniciar sesión'}</h2>
           <p class="muted">${creating ? 'Registra tu cuenta para solicitar acceso al panel.' : 'Entra con tu cuenta de administrador.'}</p>
+          ${creating ? '<label for="username">Nombre de usuario</label><input id="username" name="username" type="text" autocomplete="username" placeholder="Tu nombre de usuario" minlength="3" maxlength="30" required />' : ''}
           <label for="email">Correo electrónico</label>
-          <input id="email" name="email" type="email" autocomplete="username" placeholder="tu@correo.com" required />
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
           <label for="password">Contraseña</label>
           <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="${creating ? 'new-password' : 'current-password'}" placeholder="${creating ? 'Crea una contraseña segura' : 'Escribe tu contraseña'}" minlength="6" required /><button class="password-toggle" type="button" id="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>
           <div class="form-message ${success ? 'success-message' : ''}" role="status">${escapeHtml(message)}</div>
           <button class="primary-button" type="submit">${creating ? 'Crear mi cuenta' : 'Entrar al panel'} <span>→</span></button>
-          <div class="auth-separator"><span>O CONTINÚA CON</span></div>
-          <button class="google-button" type="button" id="google-login"><span class="google-g">G</span> Continuar con Google</button>
           <p class="auth-switch">${creating ? '¿Ya tienes una cuenta?' : '¿Aún no tienes cuenta?'} <button type="button" id="switch-auth">${creating ? 'Inicia sesión' : 'Crear cuenta'}</button></p>
           <div class="secure-note">${icon('shield')} Acceso protegido por Supabase Authentication</div>
         </form>
@@ -62,7 +61,6 @@ function renderLogin(message = '', mode = 'signin', success = false) {
     toggle.setAttribute('aria-pressed', String(visible));
   });
   document.querySelector('#switch-auth').addEventListener('click', () => renderLogin('', creating ? 'signin' : 'signup'));
-  document.querySelector('#google-login').addEventListener('click', signInWithGoogle);
 }
 
 async function signUp(event) {
@@ -74,7 +72,7 @@ async function signUp(event) {
   const { data, error } = await supabase.auth.signUp({
     email: String(form.get('email')).trim(),
     password: String(form.get('password')),
-    options: { emailRedirectTo: window.location.origin }
+    options: { data: { username: String(form.get('username')).trim() }, emailRedirectTo: window.location.origin }
   });
   if (error) return renderLogin(error.message, 'signup');
   if (data.session) {
@@ -83,17 +81,6 @@ async function signUp(event) {
   renderLogin('Te enviamos un correo para confirmar tu cuenta. Después solicita al administrador que habilite tu acceso.', 'signin', true);
 }
 
-async function signInWithGoogle() {
-  const button = document.querySelector('#google-login');
-  button.disabled = true;
-  button.textContent = 'Conectando con Google…';
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin }
-  });
-  if (error) renderLogin(error.message);
-}
- 
 async function signIn(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
@@ -137,7 +124,7 @@ function renderDashboard(active = 'overview') {
         <div class="side-brand"><img class="side-logo" src="/walker-tv-logo.svg" alt="WALKER TV — Panel Administrativo" /></div>
         <div class="workspace-label">PLATAFORMA</div>
         <nav>${sections.map(([id,ico,label]) => `<button class="nav-item ${active===id?'active':''}" data-page="${id}">${icon(ico)}<span>${label}</span>${id==='codes'?'<i class="nav-dot"></i>':''}</button>`).join('')}</nav>
-        <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div><div class="admin-meta"><b>Administrador</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
+        <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div><div class="admin-meta"><b>${escapeHtml(currentUser?.user_metadata?.username || 'Administrador')}</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
       </aside>
       <main class="main-area">
         <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Abrir menú">${icon('menu')}</button><div class="crumb">WALKER TV <span>/</span> <b>${sections.find(s=>s[0]===active)?.[2]}</b></div><div class="topbar-right"><span class="status-pill"><i></i> SISTEMA CONECTADO</span><div class="top-avatar"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div></div></header>
