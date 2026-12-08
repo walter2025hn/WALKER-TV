@@ -27,6 +27,11 @@
     },
     "directories": {
       "output": "release"
+    },
+    "nsis": {
+      "installerIcon": "src/assets/walker-logo-small.ico",
+      "uninstallerIcon": "src/assets/walker-logo-small.ico",
+      "installerHeaderIcon": "src/assets/walker-logo-small.ico"
     }
   }
 }
