@@ -93,10 +93,10 @@ function renderDashboard(active = 'overview') {
         <div class="side-brand"><img class="side-logo" src="/walker-tv-logo.svg" alt="WALKER TV — Panel Administrativo" /></div>
         <div class="workspace-label">PLATAFORMA</div>
         <nav>${sections.map(([id,ico,label]) => `<button class="nav-item ${active===id?'active':''}" data-page="${id}">${icon(ico)}<span>${label}</span>${id==='codes'?'<i class="nav-dot"></i>':''}</button>`).join('')}</nav>
-        <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">${escapeHtml((currentUser?.email || 'A').slice(0,1).toUpperCase())}</div><div class="admin-meta"><b>Administrador</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
+        <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div><div class="admin-meta"><b>Administrador</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
       </aside>
       <main class="main-area">
-        <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Abrir menú">${icon('menu')}</button><div class="crumb">WALKER TV <span>/</span> <b>${sections.find(s=>s[0]===active)?.[2]}</b></div><div class="topbar-right"><span class="status-pill"><i></i> SISTEMA CONECTADO</span><div class="top-avatar">${escapeHtml((currentUser?.email || 'A').slice(0,1).toUpperCase())}</div></div></header>
+        <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Abrir menú">${icon('menu')}</button><div class="crumb">WALKER TV <span>/</span> <b>${sections.find(s=>s[0]===active)?.[2]}</b></div><div class="topbar-right"><span class="status-pill"><i></i> SISTEMA CONECTADO</span><div class="top-avatar"><img src="/walker-tv-logo.svg" alt="WALKER TV" /></div></div></header>
         <section class="page-content">
           <div class="page-heading"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${active==='overview'?'Resumen general':sections.find(s=>s[0]===active)?.[2]}</h1><p>Administra tu servicio WALKER TV de forma sencilla y segura.</p></div><span class="date-chip">PANEL ADMIN WALKER TV</span></div>
           ${pageContent(active)}
