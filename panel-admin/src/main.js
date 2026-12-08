@@ -211,7 +211,7 @@ async function renderContentSources(editing = null) {
   host.innerHTML = `
     <div class="sources-intro"><div><span class="eyebrow">BIBLIOTECA DE CONTENIDO</span><h2>Conecta tus listas</h2><p>Agrega proveedores Xtream Codes o enlaces M3U para administrar las fuentes de WALKER TV.</p></div><span class="source-count">${sources.length} fuente(s)</span></div>
     <div class="source-layout">
-      <form class="source-form" id="source-form">
+      <form class="source-form" id="source-form" novalidate>
         <div class="source-form-heading"><div><h3>${selected ? 'Editar fuente' : 'Añadir nueva lista'}</h3><p>Los datos de acceso quedan protegidos por las políticas de administrador.</p></div></div>
         <label>Nombre para identificarla<input name="name" maxlength="80" placeholder="Ej. Mi proveedor principal" value="${escapeHtml(selected?.name || '')}" required></label>
         <label>Tipo de lista<select name="source_type" id="source-type"><option value="xtream" ${(!selected || selected.source_type==='xtream')?'selected':''}>Xtream Codes</option><option value="m3u" ${selected?.source_type==='m3u'?'selected':''}>Lista M3U</option></select></label>
