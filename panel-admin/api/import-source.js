@@ -72,6 +72,35 @@ export default async function handler(req, res) {
       for (const item of live || []) rows.push({ external_id: 'live:' + item.stream_id, content_type: 'channel', title: item.name, stream_url: base + '/live/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'ts'), category: categoryMap.get(String(item.category_id)) || 'Canales', poster_url: item.stream_icon || null });
       for (const item of vod || []) rows.push({ external_id: 'vod:' + item.stream_id, content_type: 'movie', title: item.name, stream_url: base + '/movie/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'mp4'), category: categoryMap.get(String(item.category_id)) || 'Películas', poster_url: item.stream_icon || null });
       for (const item of series || []) rows.push({ external_id: 'series:' + item.series_id, content_type: 'series', title: item.name, stream_url: base + '/series/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.series_id, category: categoryMap.get(String(item.category_id)) || 'Series', poster_url: item.cover || null });
+      // Importa episodios de las primeras 200 series por sincronización para evitar saturar al proveedor.
+      const seriesToExpand = (series || []).slice(0, 200);
+      for (let i = 0; i < seriesToExpand.length; i += 8) {
+        const batch = await Promise.all(seriesToExpand.slice(i, i + 8).map(async (serie) => {
+          try { return await readJson(api + '&action=get_series_info&series_id=' + encodeURIComponent(serie.series_id)); }
+          catch { return null; }
+        }));
+        for (let j = 0; j < batch.length; j++) {
+          const info = batch[j];
+          const serie = seriesToExpand[i + j];
+          const seasons = info?.episodes || {};
+          for (const [seasonNo, episodes] of Object.entries(seasons)) {
+            for (const episode of episodes || []) {
+              const ext = episode.container_extension || 'mp4';
+              const episodeId = episode.id || episode.stream_id;
+              if (!episodeId) continue;
+              rows.push({
+                external_id: 'episode:' + episodeId,
+                content_type: 'episode',
+                title: episode.title || ('Temporada ' + seasonNo + ' · Episodio'),
+                stream_url: base + '/series/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + episodeId + '.' + ext,
+                parent_title: serie.name,
+                category: categoryMap.get(String(serie.category_id)) || 'Series',
+                poster_url: episode.info?.movie_image || serie.cover || null
+              });
+            }
+          }
+        }
+      }
     } else return json(res, 400, { error: 'Tipo de lista no compatible.' });
 
     if (!rows.length) return json(res, 200, { imported: 0, message: 'La lista se pudo leer, pero no se encontraron elementos.' });
