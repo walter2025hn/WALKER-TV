@@ -48,9 +48,21 @@ export default async function handler(req, res) {
     }
 
     if (action === 'catalog') {
-      const { data, error } = await db.rpc('get_device_catalog', { p_device_id: deviceId });
-      if (error) throw error;
-      return send(res, 200, { items: Array.isArray(data) ? data : [] });
+      // La API de Supabase limita cada respuesta a 1,000 filas.
+      // Consultar por rangos hasta recuperar todo el catálogo asignado.
+      const items = [];
+      let offset = 0;
+      while (true) {
+        const { data, error } = await db.rpc('get_device_catalog', {
+          p_device_id: deviceId
+        }).range(offset, offset + 999);
+        if (error) throw error;
+        const batch = Array.isArray(data) ? data : [];
+        items.push(...batch);
+        if (batch.length < 1000) break;
+        offset += 1000;
+      }
+      return send(res, 200, { items });
     }
 
     return send(res, 400, { error: 'Acción no reconocida.' });
