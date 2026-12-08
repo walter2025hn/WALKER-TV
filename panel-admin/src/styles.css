@@ -59,3 +59,16 @@
  .mobile-brand{margin-bottom:30px}
 }
 @media(prefers-reduced-motion:reduce){.login-card input,.password-toggle,.primary-button{transition:none}}
+
+/* Registro y acceso con Google */
+.auth-separator{display:flex;align-items:center;gap:12px;margin:22px 0 14px;color:#75829a;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.auth-separator:before,.auth-separator:after{content:"";height:1px;flex:1;background:#35415d}
+.google-button{width:100%;height:52px;border:1px solid #46516a;border-radius:11px;background:#f8f9fc;color:#202938;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:12px;transition:.2s}
+.google-button:hover{background:#fff;transform:translateY(-1px);box-shadow:0 8px 22px #0003}
+.google-button:disabled{opacity:.65;cursor:wait}
+.google-g{font-family:Arial,sans-serif;font-size:21px;font-weight:900;color:#4285f4}
+.auth-switch{text-align:center;color:#aab5c9;font-size:12px;margin:18px 0 0}
+.auth-switch button{border:0;background:none;color:#b9a9ff;font-weight:900;padding:3px 5px}
+.auth-switch button:hover{text-decoration:underline}
+.form-message.success-message{color:#78dfb2}
+@media(max-width:650px){.auth-separator{margin:19px 0 13px}}
