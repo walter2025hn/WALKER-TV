@@ -233,7 +233,7 @@ async function renderContentSources(editing = null) {
           <div class="source-item-top"><span class="source-type-badge">${source.source_type==='xtream'?'XTREAM CODES':'M3U'}</span><span class="source-state ${source.is_active?'on':'off'}">${source.is_active?'Activa':'Pausada'}</span></div>
           <h4>${escapeHtml(source.name)}</h4><p>${source.source_type==='xtream'?escapeHtml(source.server_url || ''):escapeHtml(source.m3u_url || '')}</p>
           ${source.source_type==='xtream'?'<small>Usuario: '+escapeHtml(source.username || '')+' · Contraseña protegida</small>':''}
-          <div class="source-actions"><button data-edit-source="${source.id}">Editar</button><button data-toggle-source="${source.id}" data-active="${source.is_active}">${source.is_active?'Pausar':'Activar'}</button><button class="danger" data-delete-source="${source.id}">Eliminar</button></div>
+          <div class="source-actions"><button data-manage-source="${source.id}">Ver contenido</button><button data-edit-source="${source.id}">Editar</button><button data-toggle-source="${source.id}" data-active="${source.is_active}">${source.is_active?'Pausar':'Activar'}</button><button class="danger" data-delete-source="${source.id}">Eliminar</button></div>
         </article>`).join('') : '<div class="source-empty">Todavía no has añadido listas. Usa el formulario para conectar tu primera fuente.</div>'}
       </section>
     </div>
@@ -308,6 +308,88 @@ async function renderContentSources(editing = null) {
     const { error: deleteError } = await supabase.from('content_sources').delete().eq('id', button.dataset.deleteSource);
     if (deleteError) alert('No se pudo eliminar: ' + deleteError.message);
     else renderContentSources();
+  });
+  document.querySelectorAll('[data-manage-source]').forEach(button => button.onclick = () => {
+    const source = sources.find(item => item.id === button.dataset.manageSource);
+    if (source) renderSourceItems(source);
+  });
+}
+
+async function renderSourceItems(source, editingItem = null) {
+  const host = document.querySelector('#content-sources-root');
+  if (!host) return;
+  const { data: items, error } = await supabase.from('content_items')
+    .select('*').eq('source_id', source.id).order('created_at', { ascending: false });
+  if (error) {
+    host.innerHTML = '<div class="source-alert error">No se pudo cargar el contenido. Ejecuta el SQL de contenido adicional que está en el repositorio.</div><button class="source-cancel" id="back-sources">Volver a las listas</button>';
+    document.querySelector('#back-sources').onclick = () => renderContentSources();
+    return;
+  }
+  const editing = editingItem ? items.find(item => item.id === editingItem) : null;
+  const typeNames = {channel:'Canal',movie:'Película',series:'Serie',episode:'Episodio'};
+  host.innerHTML = `
+    <div class="sources-intro"><div><span class="eyebrow">ADMINISTRACIÓN POR LISTA</span><h2>${escapeHtml(source.name)}</h2><p>Contenido propio asociado únicamente a esta lista.</p></div><span class="source-count">${items.length} elemento(s)</span></div>
+    <div class="source-layout">
+      <form class="source-form" id="item-form" novalidate>
+        <div class="source-form-heading"><div><h3>${editing ? 'Editar contenido' : 'Añadir contenido'}</h3><p>Agrega canales, películas, series o episodios adicionales.</p></div></div>
+        <label>Tipo de contenido<select name="content_type"><option value="channel" ${editing?.content_type==='channel'?'selected':''}>Canal</option><option value="movie" ${editing?.content_type==='movie'?'selected':''}>Película</option><option value="series" ${editing?.content_type==='series'?'selected':''}>Serie</option><option value="episode" ${editing?.content_type==='episode'?'selected':''}>Episodio</option></select></label>
+        <label>Nombre<input name="title" maxlength="180" required placeholder="Nombre del contenido" value="${escapeHtml(editing?.title || '')}"></label>
+        <label>URL de reproducción<input name="stream_url" type="url" required placeholder="https://..." value="${escapeHtml(editing?.stream_url || '')}"></label>
+        <label>Nombre de serie (si es episodio)<input name="parent_title" maxlength="180" placeholder="Serie a la que pertenece" value="${escapeHtml(editing?.parent_title || '')}"></label>
+        <label>Categoría<input name="category" maxlength="100" placeholder="Ej. Deportes, Acción, Infantil" value="${escapeHtml(editing?.category || '')}"></label>
+        <label>URL de imagen o póster<input name="poster_url" type="url" placeholder="https://..." value="${escapeHtml(editing?.poster_url || '')}"></label>
+        <label>Descripción<textarea name="description" rows="3" placeholder="Descripción opcional">${escapeHtml(editing?.description || '')}</textarea></label>
+        <label class="source-check"><input name="is_active" type="checkbox" ${editing?.is_active===false?'':'checked'}> Mostrar en la lista</label>
+        <div class="source-form-actions"><button class="primary-button" type="submit">${editing?'Guardar cambios':'Añadir contenido'} <span>→</span></button>${editing?'<button class="source-cancel" type="button" id="cancel-item-edit">Cancelar</button>':''}<button class="source-cancel" type="button" id="back-sources">Volver a las listas</button></div>
+        <p class="source-feedback" id="item-feedback" role="status"></p>
+      </form>
+      <section class="source-list"><div class="source-list-heading"><h3>Contenido de esta lista</h3><span>${items.length} registros</span></div>
+      ${items.length ? items.map(item => `
+        <article class="source-item">
+          <div class="source-item-top"><span class="source-type-badge">${typeNames[item.content_type] || 'Contenido'}</span><span class="source-state ${item.is_active?'on':'off'}">${item.is_active?'Visible':'Oculto'}</span></div>
+          <h4>${escapeHtml(item.title)}</h4><p>${escapeHtml(item.category || item.parent_title || item.stream_url)}</p>
+          <div class="source-actions"><button data-edit-item="${item.id}">Editar</button><button data-toggle-item="${item.id}" data-active="${item.is_active}">${item.is_active?'Ocultar':'Mostrar'}</button><button class="danger" data-delete-item="${item.id}">Eliminar</button></div>
+        </article>`).join('') : '<div class="source-empty">Todavía no hay contenido agregado manualmente a esta lista.</div>'}
+      </section>
+    </div>
+    <div class="source-security-note"><b>Nota:</b> aquí puedes agregar contenido adicional. La importación automática del catálogo original M3U/Xtream requiere conectar un servicio de sincronización seguro.</div>`;
+  document.querySelector('#back-sources').onclick = () => renderContentSources();
+  document.querySelector('#cancel-item-edit')?.addEventListener('click', () => renderSourceItems(source));
+  document.querySelector('#item-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget, feedback = document.querySelector('#item-feedback');
+    const button = form.querySelector('button[type="submit"]');
+    const values = new FormData(form);
+    const payload = {
+      source_id: source.id,
+      content_type: String(values.get('content_type') || 'channel'),
+      title: String(values.get('title') || '').trim(),
+      stream_url: String(values.get('stream_url') || '').trim(),
+      parent_title: String(values.get('parent_title') || '').trim() || null,
+      category: String(values.get('category') || '').trim() || null,
+      poster_url: String(values.get('poster_url') || '').trim() || null,
+      description: String(values.get('description') || '').trim() || null,
+      is_active: values.get('is_active') === 'on'
+    };
+    const validUrl = value => { try { const u = new URL(value); return ['http:','https:'].includes(u.protocol); } catch { return false; } };
+    if (!payload.title || !validUrl(payload.stream_url)) { feedback.textContent = 'Escribe un nombre y una URL de reproducción válida (http o https).'; return; }
+    if (payload.poster_url && !validUrl(payload.poster_url)) { feedback.textContent = 'La URL del póster debe comenzar con http:// o https://.'; return; }
+    button.disabled = true; button.textContent = 'Guardando…';
+    const result = editing
+      ? await supabase.from('content_items').update(payload).eq('id', editing.id).eq('source_id', source.id)
+      : await supabase.from('content_items').insert(payload);
+    if (result.error) { feedback.textContent = 'No se pudo guardar: ' + result.error.message; button.disabled=false; button.textContent=editing?'Guardar cambios':'Añadir contenido'; return; }
+    await renderSourceItems(source);
+  });
+  document.querySelectorAll('[data-edit-item]').forEach(button => button.onclick = () => renderSourceItems(source, button.dataset.editItem));
+  document.querySelectorAll('[data-toggle-item]').forEach(button => button.onclick = async () => {
+    const {error} = await supabase.from('content_items').update({is_active:button.dataset.active!=='true'}).eq('id',button.dataset.toggleItem).eq('source_id',source.id);
+    if (error) alert('No se pudo cambiar el estado: '+error.message); else renderSourceItems(source);
+  });
+  document.querySelectorAll('[data-delete-item]').forEach(button => button.onclick = async () => {
+    if (!confirm('¿Eliminar este elemento de contenido?')) return;
+    const {error} = await supabase.from('content_items').delete().eq('id',button.dataset.deleteItem).eq('source_id',source.id);
+    if (error) alert('No se pudo eliminar: '+error.message); else renderSourceItems(source);
   });
 }
 
