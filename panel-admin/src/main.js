@@ -201,7 +201,22 @@ function escapeHtml(value) {
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
   root.innerHTML = `<main class="config-error"><img class="error-logo" src="/walker-tv-logo.svg" alt="WALKER TV" /><span class="eyebrow">CONFIGURACIÓN PENDIENTE</span><h1>PANEL ADMIN WALKER TV</h1><p>El proyecto está preparado. Falta configurar las variables de entorno de Supabase para habilitar el inicio de sesión.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><p class="muted">Consulta el archivo README.md de esta carpeta para continuar.</p></main>`;
 } else {
-  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-  supabase.auth.onAuthStateChange((event, session) => { if (event === 'SIGNED_IN' && session?.user?.email_confirmed_at) loadSession(); if (!session) { currentUser = null; renderLogin(); } });
+  supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      // Conserva la sesión en este navegador incluso al cerrar y volver a abrir la página.
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage
+    }
+  });
+  // La sesión se restaura automáticamente desde localStorage al cargar el panel.
+  // No consultamos Supabase dentro del callback para evitar bloquear el ciclo de autenticación.
+  supabase.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      currentUser = null;
+      renderLogin();
+    }
+  });
   loadSession();
 }
