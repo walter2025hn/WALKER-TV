@@ -202,15 +202,19 @@ function pageContent(active) {
 async function renderActivationCodes(active = 'codes') {
   const host = document.querySelector('#activation-codes-root');
   if (!host) return;
-  const { data: requests, error } = await supabase.from('activation_requests')
-    .select('id,device_id,device_name,activation_code,status,created_at,last_seen_at,activated_at,expires_at')
-    .order('created_at', { ascending: false }).limit(200);
-  if (error) {
-    host.innerHTML = '<div class="source-alert error">No se pudieron cargar los códigos. Ejecuta primero el archivo SQL activation-codes.sql del repositorio.</div>';
+  const [{ data: requests, error }, { data: sources, error: sourcesError }] = await Promise.all([
+    supabase.from('activation_requests')
+      .select('id,device_id,device_name,activation_code,status,content_source_id,created_at,last_seen_at,activated_at,expires_at')
+      .order('created_at', { ascending: false }).limit(200),
+    supabase.from('content_sources').select('id,name,is_active').order('created_at', { ascending: false })
+  ]);
+  if (error || sourcesError) {
+    host.innerHTML = '<div class="source-alert error">No se pudieron cargar los códigos o las listas. Verifica que ejecutaste los SQL de activación, fuentes y asignación de listas.</div>';
     return;
   }
   const activeOnly = active === 'devices';
   const visible = activeOnly ? requests.filter(item => item.status === 'active') : requests;
+  const sourceNames = Object.fromEntries(sources.map(source => [source.id, source.name]));
   const counts = {
     pending: requests.filter(item => item.status === 'pending').length,
     active: requests.filter(item => item.status === 'active').length,
@@ -218,28 +222,62 @@ async function renderActivationCodes(active = 'codes') {
   };
   const date = value => value ? new Date(value).toLocaleString('es-HN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
   host.innerHTML = `
-    <div class="sources-intro"><div><span class="eyebrow">CONTROL DE ACCESO</span><h2>${activeOnly ? 'Dispositivos activados' : 'Activación por código'}</h2><p>${activeOnly ? 'Equipos que ya recibieron autorización para entrar a WALKER TV.' : 'Cada instalación genera un código único. Actívalo aquí cuando el cliente te lo comparta.'}</p></div><button class="source-list-heading-button" id="refresh-activation">Actualizar</button></div>
+    <div class="sources-intro"><div><span class="eyebrow">CONTROL DE ACCESO</span><h2>${activeOnly ? 'Dispositivos activados' : 'Activar dispositivo y asignar lista'}</h2><p>${activeOnly ? 'Equipos autorizados y la lista que tiene asignada cada uno.' : 'Escribe el código que aparece en la aplicación y selecciona la lista que recibirá ese dispositivo.'}</p></div><button class="source-list-heading-button" id="refresh-activation">Actualizar</button></div>
     <div class="activation-stats"><div><small>Pendientes</small><b>${counts.pending}</b></div><div><small>Activados</small><b>${counts.active}</b></div><div><small>Bloqueados</small><b>${counts.blocked}</b></div></div>
+    ${activeOnly ? '' : `
+    <form class="source-form activation-assign-form" id="activation-assign-form">
+      <div class="source-form-heading"><div><h3>Activación manual</h3><p>El cliente solo debe compartirte el código que ve en su pantalla.</p></div></div>
+      <label>Código de activación<input id="manual-activation-code" name="activation_code" maxlength="10" minlength="10" placeholder="Ej. A1B2C3D4E5" autocomplete="off" required></label>
+      <label>Lista que recibirá este dispositivo<select id="activation-source-id" name="source_id" required><option value="">Selecciona una lista…</option>${sources.filter(source => source.is_active).map(source => `<option value="${source.id}">${escapeHtml(source.name)}</option>`).join('')}</select></label>
+      <div class="source-form-actions"><button class="primary-button" type="submit" ${sources.some(source => source.is_active) ? '' : 'disabled'}>Activar y asignar lista <span>→</span></button></div>
+      <p class="source-feedback" id="activation-assign-feedback" role="status"></p>
+    </form>`}
     <section class="activation-panel">
-      <div class="activation-panel-head"><div><h3>${activeOnly ? 'Equipos autorizados' : 'Códigos solicitados por la aplicación'}</h3><p>${visible.length} registro(s) · Se muestran los últimos 200</p></div></div>
+      <div class="activation-panel-head"><div><h3>${activeOnly ? 'Equipos autorizados' : 'Códigos recibidos de la aplicación'}</h3><p>${visible.length} registro(s) · Se muestran los últimos 200</p></div></div>
       <div class="activation-table-wrap">
-        ${visible.length ? `<table class="activation-table"><thead><tr><th>Dispositivo</th><th>Código</th><th>Estado</th><th>Última conexión</th><th>Acción</th></tr></thead><tbody>${visible.map(item => `
+        ${visible.length ? `<table class="activation-table"><thead><tr><th>Dispositivo</th><th>Código</th><th>Lista asignada</th><th>Estado</th><th>Última conexión</th><th>Acción</th></tr></thead><tbody>${visible.map(item => `
           <tr><td><b>${escapeHtml(item.device_name || 'Dispositivo WALKER TV')}</b><small>${escapeHtml(item.device_id.slice(0, 12))}… · Solicitado ${date(item.created_at)}</small></td>
           <td><code class="activation-code">${escapeHtml(item.activation_code)}</code></td>
+          <td>${escapeHtml(sourceNames[item.content_source_id] || 'Sin asignar')}</td>
           <td><span class="activation-status ${item.status}">${item.status === 'active' ? 'ACTIVADO' : item.status === 'blocked' ? 'BLOQUEADO' : 'PENDIENTE'}</span></td>
           <td>${date(item.last_seen_at)}${item.expires_at ? '<small>Vence: '+date(item.expires_at)+'</small>' : ''}</td>
-          <td class="activation-actions">${item.status === 'active' ? '<button class="muted-action" data-block-device="'+item.id+'">Bloquear</button>' : '<button data-activate-device="'+item.id+'">'+(item.status === 'blocked' ? 'Reactivar' : 'Activar')+'</button>'}</td></tr>`).join('')}</tbody></table>` : '<div class="source-empty">Todavía no hay dispositivos solicitando activación. Cuando alguien abra WALKER TV, su código aparecerá aquí.</div>'}
+          <td class="activation-actions">${item.status === 'active' ? '<button class="muted-action" data-block-device="'+item.id+'">Bloquear</button>' : '<button data-use-code="'+escapeHtml(item.activation_code)+'">Asignar lista</button>'}</td></tr>`).join('')}</tbody></table>` : '<div class="source-empty">Todavía no hay dispositivos solicitando activación. Cuando alguien abra WALKER TV, su código aparecerá aquí.</div>'}
       </div>
     </section>
-    <div class="source-security-note"><b>Cómo funciona:</b> el código se genera automáticamente en cada dispositivo. Al pulsar Activar, ese equipo podrá entrar; no necesitas crear el código manualmente ni compartir contraseñas.</div>`;
+    <div class="source-security-note"><b>Funcionamiento:</b> introduce el código manualmente, elige una lista activa y confirma. La app consultará esa lista y mostrará su catálogo; no se reproducen transmisiones.</div>`;
   document.querySelector('#refresh-activation')?.addEventListener('click', () => renderActivationCodes(active));
-  document.querySelectorAll('[data-activate-device]').forEach(button => button.addEventListener('click', async () => {
-    button.disabled = true;
-    const { error: updateError } = await supabase.from('activation_requests')
-      .update({ status: 'active', activated_at: new Date().toISOString() }).eq('id', button.dataset.activateDevice);
-    if (updateError) { alert('No se pudo activar: ' + updateError.message); button.disabled = false; return; }
-    renderActivationCodes(active);
+  document.querySelectorAll('[data-use-code]').forEach(button => button.addEventListener('click', () => {
+    const field = document.querySelector('#manual-activation-code');
+    if (!field) return;
+    field.value = button.dataset.useCode;
+    field.focus();
+    document.querySelector('#activation-source-id')?.focus();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }));
+  document.querySelector('#activation-assign-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const feedback = document.querySelector('#activation-assign-feedback');
+    const code = String(new FormData(form).get('activation_code') || '').trim().toUpperCase();
+    const sourceId = String(new FormData(form).get('source_id') || '');
+    if (!code || !sourceId) { feedback.textContent = 'Escribe el código y selecciona una lista.'; return; }
+    button.disabled = true;
+    button.textContent = 'Activando…';
+    const { data, error: updateError } = await supabase.from('activation_requests')
+      .update({ status: 'active', content_source_id: sourceId, activated_at: new Date().toISOString() })
+      .eq('activation_code', code)
+      .select('id')
+      .maybeSingle();
+    if (updateError || !data) {
+      feedback.textContent = updateError ? 'No se pudo activar: ' + updateError.message : 'No encontramos ese código. Verifica que esté escrito correctamente.';
+      button.disabled = false;
+      button.innerHTML = 'Activar y asignar lista <span>→</span>';
+      return;
+    }
+    feedback.textContent = 'Dispositivo activado y lista asignada correctamente.';
+    renderActivationCodes(active);
+  });
   document.querySelectorAll('[data-block-device]').forEach(button => button.addEventListener('click', async () => {
     if (!confirm('¿Bloquear este dispositivo? Dejará de tener acceso a WALKER TV.')) return;
     button.disabled = true;
@@ -249,7 +287,6 @@ async function renderActivationCodes(active = 'codes') {
     renderActivationCodes(active);
   }));
 }
-
 
 async function renderContentSources(editing = null) {
   const host = document.querySelector('#content-sources-root');
