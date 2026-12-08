@@ -409,8 +409,22 @@ async function renderContentSources(editing = null) {
 async function renderSourceItems(source, editingItem = null) {
   const host = document.querySelector('#content-sources-root');
   if (!host) return;
-  const { data: items, error } = await supabase.from('content_items')
-    .select('*').eq('source_id', source.id).order('created_at', { ascending: false });
+  // Supabase/PostgREST limita por defecto cada respuesta a 1,000 filas.
+  // Paginar para mostrar el catálogo completo de listas grandes.
+  let items = [];
+  let offset = 0;
+  let error = null;
+  while (true) {
+    const page = await supabase.from('content_items')
+      .select('*').eq('source_id', source.id)
+      .order('created_at', { ascending: false })
+      .range(offset, offset + 999);
+    if (page.error) { error = page.error; break; }
+    const batch = page.data || [];
+    items.push(...batch);
+    if (batch.length < 1000) break;
+    offset += 1000;
+  }
   if (error) {
     host.innerHTML = '<div class="source-alert error">No se pudo cargar el contenido. Ejecuta el SQL de contenido adicional que está en el repositorio.</div><button class="source-cancel" id="back-sources">Volver a las listas</button>';
     const searchInput = document.querySelector('#catalog-search');
