@@ -44,12 +44,21 @@ La clave anon/publishable puede estar en el frontend si Row Level Security está
 Los módulos que aún no tienen backend se muestran como preparados, no como funciones activas.
 
 
-## Activación de dispositivos
+## Activación manual y asignación de listas
 
-1. Abre Supabase > SQL Editor y ejecuta `sql/activation-codes.sql`.
-2. Espera a que Vercel despliegue la versión del panel que incluye **Códigos de activación**.
-3. Abre la aplicación WALKER TV en Windows. La pantalla mostrará el código único de ese equipo.
-4. Entra al panel con tu cuenta de administrador, abre **Códigos de activación** y pulsa **Activar** junto al código que te compartió el cliente.
-5. La aplicación detectará la autorización automáticamente en unos segundos.
+Ejecuta en Supabase SQL Editor, en este orden, si todavía no lo hiciste:
 
-Cada código queda vinculado a la instalación que lo solicitó. Puedes bloquear un dispositivo desde el mismo panel. No compartas el identificador interno del dispositivo ni credenciales de Supabase.
+1. `sql/activation-codes.sql`
+2. `sql/content-sources.sql`
+3. `sql/content-items.sql`
+4. `sql/activation-list-assignment.sql`
+
+Flujo de activación:
+
+1. Abre WALKER TV en el dispositivo. La pantalla muestra un código de 10 caracteres.
+2. Entra al panel y abre **Códigos de activación**.
+3. Escribe el código manualmente.
+4. Selecciona la lista activa (M3U o Xtream Codes) que quieres asignar a ese dispositivo.
+5. Pulsa **Activar y asignar lista**. La app detecta el permiso y carga el catálogo de esa lista automáticamente.
+
+Cada dispositivo puede tener una lista diferente. Si necesitas cambiar la lista asignada, vuelve a introducir el mismo código y elige otra lista. También puedes bloquear el dispositivo desde el panel. La app solo recibe los datos de catálogo; esta versión no reproduce transmisiones.
