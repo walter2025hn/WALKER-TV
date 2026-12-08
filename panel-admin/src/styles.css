@@ -117,3 +117,24 @@
 .source-security-note b{color:#c7d4eb}
 @media(max-width:900px){.source-layout{grid-template-columns:1fr}}
 @media(max-width:650px){.sources-intro{align-items:flex-start;flex-direction:column}.source-form,.source-list{padding:16px}.source-actions button{flex:1}}
+
+
+/* Catálogo IPTV: navegación y agrupación sin reproductor */
+.catalog-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 13px}
+.catalog-stats span{padding:10px 8px;border:1px solid #2d3a53;border-radius:8px;background:#121d2e;color:#9eabc1;font-size:10px;text-align:center}
+.catalog-stats b{display:block;color:#dcd5ff;font:700 17px 'Space Grotesk';margin-top:4px}
+.catalog-search,.catalog-filter{width:100%;height:41px;margin:0 0 9px;padding:0 12px;border:1px solid #303d56;border-radius:8px;background:#0b1322;color:#f5f6ff;font:500 11px 'DM Sans';outline:none}
+.catalog-search:focus,.catalog-filter:focus{border-color:#9275ff;box-shadow:0 0 0 3px #9275ff20}
+.catalog-filter{cursor:pointer}
+#catalog-items{display:grid;gap:9px}
+.catalog-item[hidden],.series-group[hidden]{display:none!important}
+.series-group{border:1px solid #34415a;border-radius:10px;background:#0c1524;overflow:hidden}
+.series-group>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;padding:14px;color:#f0edff;font-size:12px;font-weight:800;list-style:none}
+.series-group>summary::-webkit-details-marker{display:none}
+.series-group>summary:after{content:"＋";color:#aa99ff;font-size:16px}
+.series-group[open]>summary:after{content:"−"}
+.series-group>summary small{margin-left:auto;color:#9aa8bf;font-size:10px;font-weight:600}
+.series-group>.catalog-item{margin:0 10px 10px}
+.episode-list{display:grid;gap:8px;padding:0 10px 10px 22px;border-top:1px solid #29364d}
+.episode-list .source-item{background:#111c2e}
+@media(max-width:650px){.catalog-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
