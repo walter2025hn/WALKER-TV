@@ -228,7 +228,7 @@ async function renderActivationCodes(active = 'codes') {
           <td><code class="activation-code">${escapeHtml(item.activation_code)}</code></td>
           <td><span class="activation-status ${item.status}">${item.status === 'active' ? 'ACTIVADO' : item.status === 'blocked' ? 'BLOQUEADO' : 'PENDIENTE'}</span></td>
           <td>${date(item.last_seen_at)}${item.expires_at ? '<small>Vence: '+date(item.expires_at)+'</small>' : ''}</td>
-          <td class="activation-actions">${item.status !== 'active' ? '<button data-activate-device="'+item.id+'">Activar</button>' : '<button class="muted-action" data-block-device="'+item.id+'">Bloquear</button>'}${item.status === 'blocked' ? '<button data-activate-device="'+item.id+'">Reactivar</button>' : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="source-empty">Todavía no hay dispositivos solicitando activación. Cuando alguien abra WALKER TV, su código aparecerá aquí.</div>'}
+          <td class="activation-actions">${item.status === 'active' ? '<button class="muted-action" data-block-device="'+item.id+'">Bloquear</button>' : '<button data-activate-device="'+item.id+'">'+(item.status === 'blocked' ? 'Reactivar' : 'Activar')+'</button>'}</td></tr>`).join('')}</tbody></table>` : '<div class="source-empty">Todavía no hay dispositivos solicitando activación. Cuando alguien abra WALKER TV, su código aparecerá aquí.</div>'}
       </div>
     </section>
     <div class="source-security-note"><b>Cómo funciona:</b> el código se genera automáticamente en cada dispositivo. Al pulsar Activar, ese equipo podrá entrar; no necesitas crear el código manualmente ni compartir contraseñas.</div>`;
