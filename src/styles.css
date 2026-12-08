@@ -158,3 +158,22 @@ h1 em,.section h2:before,.hero-kicker,.eyebrow{color:var(--accent2)}
 .palette-label small{font-size:9px;color:var(--muted);line-height:1.5}
 .accent-swatch{width:25px;height:25px}
 @media(max-width:560px){.palette-picker{align-items:flex-start;flex-direction:column}}
+
+
+/* Mayor presencia tipográfica en toda la interfaz */
+body{font-weight:500}
+p,.section p,.hero-copy p,.settings-hero p{font-weight:500}
+.nav-item{font-weight:700}
+header strong{font-weight:800}
+.media-title{font-weight:800}
+.media-sub,.channel small{font-weight:600}
+.channel b{font-weight:800}
+.section h2,.settings-hero h2,.settings-heading h3{font-weight:800}
+.settings-heading p,.settings-note,.setting-toggle small,.palette-label small{font-weight:500}
+.setting-field,.setting-toggle b,.about-line{font-weight:650}
+.settings-kicker,.hero-kicker,.eyebrow,.brand-caption{font-weight:800}
+.search-box input,.settings-search input,.setting-field select,.setting-field input,.filter-panel select{font-weight:600}
+.settings-jumps button,.settings-reset,.settings-action,.filter-clear,#explore,.action{font-weight:800}
+.empty{font-weight:600}
+.modal article h2{font-weight:800}
+::placeholder{font-weight:500}
