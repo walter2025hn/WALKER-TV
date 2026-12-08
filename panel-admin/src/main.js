@@ -328,7 +328,7 @@ async function renderSourceItems(source, editingItem = null) {
   const editing = editingItem ? items.find(item => item.id === editingItem) : null;
   const typeNames = {channel:'Canal',movie:'Película',series:'Serie',episode:'Episodio'};
   host.innerHTML = `
-    <div class="sources-intro"><div><span class="eyebrow">ADMINISTRACIÓN POR LISTA</span><h2>${escapeHtml(source.name)}</h2><p>Contenido propio asociado únicamente a esta lista.</p></div><span class="source-count">${items.length} elemento(s)</span></div>
+    <div class="sources-intro"><div><span class="eyebrow">ADMINISTRACIÓN POR LISTA</span><h2>${escapeHtml(source.name)}</h2><p>Catálogo importado de la lista y contenido que agregues manualmente.</p></div><div class="source-actions"><span class="source-count">${items.length} elemento(s)</span><button type="button" id="import-source-catalog">Importar / actualizar catálogo</button></div></div>
     <div class="source-layout">
       <form class="source-form" id="item-form" novalidate>
         <div class="source-form-heading"><div><h3>${editing ? 'Editar contenido' : 'Añadir contenido'}</h3><p>Agrega canales, películas, series o episodios adicionales.</p></div></div>
@@ -346,7 +346,7 @@ async function renderSourceItems(source, editingItem = null) {
       <section class="source-list"><div class="source-list-heading"><h3>Contenido de esta lista</h3><span>${items.length} registros</span></div>
       ${items.length ? items.map(item => `
         <article class="source-item">
-          <div class="source-item-top"><span class="source-type-badge">${typeNames[item.content_type] || 'Contenido'}</span><span class="source-state ${item.is_active?'on':'off'}">${item.is_active?'Visible':'Oculto'}</span></div>
+          <div class="source-item-top"><span class="source-type-badge">${typeNames[item.content_type] || 'Contenido'}${item.is_imported?' · IMPORTADO':' · MANUAL'}</span><span class="source-state ${item.is_active?'on':'off'}">${item.is_active?'Visible':'Oculto'}</span></div>
           <h4>${escapeHtml(item.title)}</h4><p>${escapeHtml(item.category || item.parent_title || item.stream_url)}</p>
           <div class="source-actions"><button data-edit-item="${item.id}">Editar</button><button data-toggle-item="${item.id}" data-active="${item.is_active}">${item.is_active?'Ocultar':'Mostrar'}</button><button class="danger" data-delete-item="${item.id}">Eliminar</button></div>
         </article>`).join('') : '<div class="source-empty">Todavía no hay contenido agregado manualmente a esta lista.</div>'}
@@ -354,6 +354,28 @@ async function renderSourceItems(source, editingItem = null) {
     </div>
     <div class="source-security-note"><b>Nota:</b> aquí puedes agregar contenido adicional. La importación automática del catálogo original M3U/Xtream requiere conectar un servicio de sincronización seguro.</div>`;
   document.querySelector('#back-sources').onclick = () => renderContentSources();
+  document.querySelector('#import-source-catalog').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Importando catálogo…';
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
+      const response = await fetch('/api/import-source', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ sourceId: source.id })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'No se pudo importar la lista.');
+      alert(result.message + ' Elementos: ' + result.imported);
+      await renderSourceItems(source);
+    } catch (error) {
+      alert('No se pudo importar: ' + (error?.message || 'Error desconocido'));
+      button.disabled = false;
+      button.textContent = 'Importar / actualizar catálogo';
+    }
+  });
   document.querySelector('#cancel-item-edit')?.addEventListener('click', () => renderSourceItems(source));
   document.querySelector('#item-form').addEventListener('submit', async event => {
     event.preventDefault();
