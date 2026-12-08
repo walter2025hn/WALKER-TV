@@ -25,7 +25,7 @@ jobs:
         run: npm install
 
       - name: Compilar instalador
-        run: npm run dist
+        run: npm run dist -- --publish never
 
       - name: Guardar instalador como artefacto
         uses: actions/upload-artifact@v4
