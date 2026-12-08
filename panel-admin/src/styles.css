@@ -17,3 +17,5 @@
 .error-logo{display:block;width:min(100%,440px);height:auto;margin-bottom:12px}
 .orbit-core{font-size:34px}
 @media(max-width:650px){.side-logo{max-width:220px}}
+
+.orbit-core{width:150px;height:70px;border-radius:12px;overflow:hidden;background:#080d1d;box-shadow:0 0 35px #9b7cff55}.orbit-core img{display:block;width:100%;height:100%;object-fit:cover}
