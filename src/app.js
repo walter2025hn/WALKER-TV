@@ -1,16 +1,16 @@
 let catalog=[];
 const isSportsChannel=x=>x.type==='Canal'&&(x.sports||/deport|sports|f[uú]tbol|football|soccer|espn|nba|nfl|tenis/i.test([x.title,x.group,x.genre].join(' ')));
 let saved=JSON.parse(localStorage.getItem('walker-saved')||'[]'),current='home',activeFilters={genre:'',year:'',country:'',language:''};
-const image=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=600&q=80';
+const image=id=>id&&/^https?:\\/\\//i.test(id)?id:'https://images.unsplash.com/'+(id||'photo-1489599849927-2ee91cede3ba')+'?auto=format&fit=crop&w=600&q=80';
 const card=x=>'<article class="media-card" data-title="'+x.title+'"><div class="poster"><img src="'+image(x.img||'photo-1489599849927-2ee91cede3ba')+'" alt="'+x.title+'" loading="lazy"></div><div class="media-title">'+x.title+'</div><div class="media-sub">'+x.type+' · '+x.year+' · '+(x.genre||'')+'</div></article>';
 function featuredCard(x,i){return '<article class="media-card featured-card" data-title="'+x.title+'"><div class="poster"><img src="'+image(x.img||'photo-1489599849927-2ee91cede3ba')+'" alt="'+x.title+'" loading="lazy"><div class="featured-overlay"><span class="featured-tag">✦ DESTACADO</span><strong>'+x.title+'</strong><small>'+x.type+' · '+x.year+' · '+(x.genre||'')+'</small></div><span class="featured-rank">'+(i+1)+'</span></div></article>';}
 function section(title,data,channelsOnly=false){const safe=data.filter(x=>channelsOnly?x.type==='Canal':x.type!=='Canal');return '<section class="section"><h2>'+title+'</h2><p>'+safe.length+' títulos disponibles</p>'+(safe.length?'<h3 class="subheading">✦ Destacados para ti</h3><div class="featured-row">'+safe.slice(0,5).map(featuredCard).join('')+'</div><h3 class="subheading">Explorar catálogo</h3><div class="cards">'+safe.map(card).join('')+'</div>':'<div class="empty">Todavía no hay contenido disponible.</div>')+'</section>';}
 let heroTimer=null,heroIndex=0;
-const heroSlides=catalog.filter(x=>x.type==='Película'||x.type==='Serie');
+let heroSlides=catalog.filter(x=>x.type==='Película'||x.type==='Serie');
 function showHeroSlide(index){
  const hero=document.getElementById('hero');if(!hero||!heroSlides.length)return;
  heroIndex=(index+heroSlides.length)%heroSlides.length;const x=heroSlides[heroIndex];
- hero.style.backgroundImage='linear-gradient(90deg,#080910 0%,#080910ed 35%,#08091080 67%,#08091035 100%),linear-gradient(0deg,#080910a8,transparent 55%),url("https://images.unsplash.com/'+x.img+'?auto=format&fit=crop&w=1800&q=88")';
+ hero.style.backgroundImage='linear-gradient(90deg,#080910 0%,#080910ed 35%,#08091080 67%,#08091035 100%),linear-gradient(0deg,#080910a8,transparent 55%),url("'+image(x.img)+'")';
  hero.innerHTML='<div class="hero-copy hero-slide-copy"><span class="hero-kicker"><i></i> DESTACADO · '+(heroIndex+1)+' DE '+heroSlides.length+'</span><h1>'+x.title+'<br><em>'+x.type+' destacada</em></h1><p>'+x.year+' · '+x.genre+' · '+x.country+'. Descubre este título en WALKER TV.</p><button id="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7z"/></svg> Explorar catálogo</button><div class="hero-progress" aria-label="Destacado '+(heroIndex+1)+' de '+heroSlides.length+'">'+heroSlides.map((_,i)=>'<span class="'+(i===heroIndex?'active':'')+'"></span>').join('')+'</div></div>';
 }
 function startHeroRotation(){if(heroTimer)clearInterval(heroTimer);showHeroSlide(heroIndex);heroTimer=setInterval(()=>{if(current==='home')showHeroSlide(heroIndex+1);},20000);}
