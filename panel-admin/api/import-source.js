@@ -146,6 +146,7 @@ export default async function handler(req, res) {
           }
         }
       }
+      }
     } else return json(res, 400, { error: 'Tipo de lista no compatible.' });
 
     if (!rows.length) return json(res, 200, { imported: 0, message: 'La lista se pudo leer, pero no se encontraron elementos. Comprueba que la URL entregue un archivo M3U o que el proveedor Xtream tenga catálogo.' });
