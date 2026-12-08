@@ -8,15 +8,26 @@ async function main() {
   const source = path.join(assetsDir, 'walker-logo.png');
   const output = path.join(assetsDir, 'walker-logo-small.ico');
 
-  if (!fs.existsSync(source)) throw new Error('No se encontró src/assets/walker-logo.png');
+  if (!fs.existsSync(source)) {
+    throw new Error('No se encontró src/assets/walker-logo.png');
+  }
 
-  const png = await sharp(source)
-    .resize(256, 256, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer();
+  // Crear un ICO de Windows con varios tamaños desde el logo original azul.
+  const sizes = [16, 24, 32, 48, 64, 128, 256];
+  const images = await Promise.all(
+    sizes.map(size =>
+      sharp(source)
+        .resize(size, size, {
+          fit: 'contain',
+          background: { r: 0, g: 0, b: 0, alpha: 0 }
+        })
+        .png()
+        .toBuffer()
+    )
+  );
 
-  fs.writeFileSync(output, await pngToIco(png));
-  console.log('Icono WALKER TV generado desde la imagen original (256x256).');
+  fs.writeFileSync(output, await pngToIco(images));
+  console.log('Icono WALKER TV mult tamaño generado desde walker-logo.png.');
 }
 
 main().catch(error => {
