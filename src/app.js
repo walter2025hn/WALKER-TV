@@ -77,4 +77,103 @@ function view(v){current=v;if(v!=='home'&&heroTimer){clearInterval(heroTimer);he
 function details(t){const x=catalog.find(i=>i.title===t);if(!x||x.type==='Canal')return;document.getElementById('modal-body').innerHTML='<small>'+x.type+' · '+x.year+'</small><h2>'+x.title+'</h2><p>'+x.genre+'. '+x.country+' · '+x.language+'. Ficha de demostración; reproducción no conectada.</p><button class="action" id="save">'+(saved.includes(t)?'♥ En mi lista':'♡ Añadir a mi lista')+'</button>';document.getElementById('modal').classList.remove('hidden');document.getElementById('save').onclick=()=>{saved=saved.includes(t)?saved.filter(a=>a!==t):[...saved,t];localStorage.setItem('walker-saved',JSON.stringify(saved));details(t);};}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(b)view(b.dataset.view);const c=e.target.closest('.media-card');if(c)details(c.dataset.title);});
 document.getElementById('close').onclick=()=>document.getElementById('modal').classList.add('hidden');document.getElementById('modal').onclick=e=>{if(e.target.id==='modal')e.currentTarget.classList.add('hidden');};document.getElementById('explore').onclick=()=>view('movies');
-document.getElementById('search').oninput=e=>{activeFilters={genre:'',year:'',country:'',language:''};renderSearch(e.target.value);};home();
+document.getElementById('search').oninput=e=>{activeFilters={genre:'',year:'',country:'',language:''};renderSearch(e.target.value);};
+
+const ACTIVATION_API = 'https://walker-tv.vercel.app/api/activation';
+const DEVICE_STORAGE_KEY = 'walker-tv-device-id';
+let activationPoll = null;
+let appStarted = false;
+
+function getDeviceId() {
+  let id = localStorage.getItem(DEVICE_STORAGE_KEY);
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+    }));
+    localStorage.setItem(DEVICE_STORAGE_KEY, id);
+  }
+  return id;
+}
+
+function showActivationGate(code = '··········', message = 'Conectando con el servicio de activación…', isError = false) {
+  let gate = document.getElementById('activation-gate');
+  if (!gate) {
+    gate = document.createElement('div');
+    gate.id = 'activation-gate';
+    gate.className = 'activation-gate';
+    gate.innerHTML = '<div class="activation-card"><img src="assets/walker-logo.png" alt="WALKER TV" class="activation-logo"><span class="activation-eyebrow">PROTECCIÓN DE DISPOSITIVO</span><h1>Activa tu WALKER TV</h1><p class="activation-description">Comparte este código con el administrador para autorizar este dispositivo.</p><div class="activation-code-box" id="activation-code">··········</div><button class="activation-copy" id="copy-activation-code">Copiar código</button><div class="activation-wait" id="activation-message" role="status">Conectando con el servicio de activación…</div><button class="activation-retry" id="retry-activation">Reintentar conexión</button><small class="activation-foot">WALKER TV · ACCESO SEGURO</small></div>';
+    document.body.appendChild(gate);
+    document.getElementById('copy-activation-code').onclick = () => {
+      const value = document.getElementById('activation-code').textContent;
+      if (value && !value.includes('·')) navigator.clipboard?.writeText(value);
+    };
+    document.getElementById('retry-activation').onclick = () => requestActivation();
+  }
+  document.getElementById('activation-code').textContent = code;
+  const status = document.getElementById('activation-message');
+  status.textContent = message;
+  status.classList.toggle('error', isError);
+}
+
+function closeActivationGate() {
+  if (activationPoll) clearInterval(activationPoll);
+  activationPoll = null;
+  document.getElementById('activation-gate')?.remove();
+  if (!appStarted) {
+    appStarted = true;
+    home();
+  }
+}
+
+async function activationRequest(action) {
+  const response = await fetch(ACTIVATION_API, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action,
+      deviceId: getDeviceId(),
+      deviceName: 'WALKER TV · Windows'
+    })
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || 'No se pudo contactar el servidor.');
+  return result;
+}
+
+async function pollActivation() {
+  try {
+    const result = await activationRequest('status');
+    if (result.status === 'active') {
+      closeActivationGate();
+      return;
+    }
+    if (result.status === 'blocked') {
+      showActivationGate(document.getElementById('activation-code')?.textContent, 'Este dispositivo está bloqueado. Contacta al administrador.', true);
+      return;
+    }
+    showActivationGate(document.getElementById('activation-code')?.textContent, 'Código pendiente de autorización. Esperando al administrador…');
+  } catch (error) {
+    showActivationGate(document.getElementById('activation-code')?.textContent, error.message || 'Error de conexión. Reintentando…', true);
+  }
+}
+
+async function requestActivation() {
+  showActivationGate();
+  const retry = document.getElementById('retry-activation');
+  if (retry) { retry.disabled = true; retry.textContent = 'Conectando…'; }
+  try {
+    const result = await activationRequest('request');
+    showActivationGate(result.code, result.status === 'active' ? 'Dispositivo autorizado. Iniciando WALKER TV…' : 'Código generado. Escríbelo en el panel para activar este dispositivo.');
+    if (result.status === 'active') return closeActivationGate();
+    await pollActivation();
+    if (!activationPoll) activationPoll = setInterval(pollActivation, 5000);
+  } catch (error) {
+    showActivationGate('··········', error.message || 'No se pudo generar el código. Comprueba tu conexión.', true);
+  } finally {
+    const button = document.getElementById('retry-activation');
+    if (button) { button.disabled = false; button.textContent = 'Reintentar conexión'; }
+  }
+}
+
+requestActivation();
