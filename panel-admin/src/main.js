@@ -27,13 +27,13 @@ function renderLogin(message = '') {
     <main class="auth-layout">
       <section class="auth-art">
         <div class="auth-glow"></div>
-        <div class="brand-lockup"><div class="brand-mark">W</div><span>WALKER <b>TV</b></span></div>
+        <div class="brand-lockup"><img class="auth-logo" src="/walker-tv-logo.svg" alt="WALKER TV — Panel Administrativo" /></div>
         <div class="auth-copy"><span class="eyebrow">CENTRO DE CONTROL</span><h1>Tu plataforma.<br><em>Tu control.</em></h1><p>Administra activaciones, dispositivos y fuentes de contenido desde un solo lugar.</p></div>
         <div class="auth-foot">PANEL ADMIN WALKER TV <span>•</span> ACCESO PRIVADO</div>
       </section>
       <section class="auth-side">
         <form class="login-card" id="login-form">
-          <div class="mobile-brand"><div class="brand-mark">W</div><strong>WALKER TV</strong></div>
+          <div class="mobile-brand"><img class="mobile-logo" src="/walker-tv-logo.svg" alt="WALKER TV" /></div>
           <span class="eyebrow">BIENVENIDO DE NUEVO</span>
           <h2>Iniciar sesión</h2>
           <p class="muted">Ingresa con tu cuenta de administrador.</p>
@@ -90,7 +90,7 @@ function renderDashboard(active = 'overview') {
   root.innerHTML = `
     <div class="app-shell">
       <aside class="sidebar" id="sidebar">
-        <div class="side-brand"><div class="brand-mark">W</div><div><strong>WALKER TV</strong><small>ADMIN CONSOLE</small></div></div>
+        <div class="side-brand"><img class="side-logo" src="/walker-tv-logo.svg" alt="WALKER TV — Panel Administrativo" /></div>
         <div class="workspace-label">PLATAFORMA</div>
         <nav>${sections.map(([id,ico,label]) => `<button class="nav-item ${active===id?'active':''}" data-page="${id}">${icon(ico)}<span>${label}</span>${id==='codes'?'<i class="nav-dot"></i>':''}</button>`).join('')}</nav>
         <div class="sidebar-bottom"><div class="admin-chip"><div class="avatar">${escapeHtml((currentUser?.email || 'A').slice(0,1).toUpperCase())}</div><div class="admin-meta"><b>Administrador</b><small>${escapeHtml(currentUser?.email || '')}</small></div></div><button class="logout-button" id="logout">${icon('logout')}<span>Cerrar sesión</span></button></div>
@@ -111,7 +111,7 @@ function renderDashboard(active = 'overview') {
 
 function pageContent(active) {
   if (active === 'overview') return `
-    <div class="welcome-banner"><div><span class="eyebrow">BIENVENIDO AL CENTRO DE CONTROL</span><h2>Todo WALKER TV,<br><em>bajo control.</em></h2><p>Desde aquí podrás gestionar las licencias, los equipos y el contenido de tu plataforma.</p></div><div class="banner-orbit"><div class="orbit-ring"></div><div class="orbit-core">W</div><span class="orbit-dot"></span></div></div>
+    <div class="welcome-banner"><div><span class="eyebrow">BIENVENIDO AL CENTRO DE CONTROL</span><h2>Todo WALKER TV,<br><em>bajo control.</em></h2><p>Desde aquí podrás gestionar las licencias, los equipos y el contenido de tu plataforma.</p></div><div class="banner-orbit"><div class="orbit-ring"></div><div class="orbit-core">🦅</div><span class="orbit-dot"></span></div></div>
     <div class="section-title"><div><h3>Administración</h3><p>Accesos directos a las herramientas principales</p></div></div>
     <div class="feature-grid">
       <button class="feature-card" data-page="codes"><div class="feature-icon purple">${icon('key')}</div><h3>Códigos de activación</h3><p>Crea y administra códigos, duración y estados.</p><span>Administrar <b>↗</b></span></button>
@@ -133,7 +133,7 @@ function escapeHtml(value) {
 }
 
 if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-  root.innerHTML = `<main class="config-error"><div class="brand-mark">W</div><span class="eyebrow">CONFIGURACIÓN PENDIENTE</span><h1>PANEL ADMIN WALKER TV</h1><p>El proyecto está preparado. Falta configurar las variables de entorno de Supabase para habilitar el inicio de sesión.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><p class="muted">Consulta el archivo README.md de esta carpeta para continuar.</p></main>`;
+  root.innerHTML = `<main class="config-error"><img class="error-logo" src="/walker-tv-logo.svg" alt="WALKER TV" /><span class="eyebrow">CONFIGURACIÓN PENDIENTE</span><h1>PANEL ADMIN WALKER TV</h1><p>El proyecto está preparado. Falta configurar las variables de entorno de Supabase para habilitar el inicio de sesión.</p><code>VITE_SUPABASE_URL</code><code>VITE_SUPABASE_ANON_KEY</code><p class="muted">Consulta el archivo README.md de esta carpeta para continuar.</p></main>`;
 } else {
   supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
   supabase.auth.onAuthStateChange((_event, session) => {
