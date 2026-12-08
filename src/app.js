@@ -107,14 +107,30 @@ function showActivationGate(code = '··········', message = 'Conectando
   status.classList.toggle('error', isError);
 }
 
-function closeActivationGate() {
+async function loadAssignedCatalog() {
+  const result = await activationRequest('catalog');
+  const typeNames = { channel: 'Canal', movie: 'Película', series: 'Serie', episode: 'Episodio' };
+  catalog = (result.items || []).map(item => ({
+    title: item.title,
+    type: typeNames[item.content_type] || item.content_type,
+    year: '', genre: item.category || '', group: item.category || '',
+    country: '', language: '', img: item.poster_url || '',
+    description: item.description || '', parentTitle: item.parent_title || ''
+  }));
+  heroSlides = catalog.filter(item => item.type === 'Película' || item.type === 'Serie');
+}
+
+async function closeActivationGate() {
   if (activationPoll) clearInterval(activationPoll);
   activationPoll = null;
-  document.getElementById('activation-gate')?.remove();
-  if (!appStarted) {
-    appStarted = true;
-    home();
+  try { await loadAssignedCatalog(); }
+  catch (error) {
+    showActivationGate(document.getElementById('activation-code')?.textContent, 'Dispositivo activado, pero no se pudo cargar la lista: ' + (error.message || 'Error de conexión'), true);
+    activationPoll = setInterval(pollActivation, 5000);
+    return;
   }
+  document.getElementById('activation-gate')?.remove();
+  if (!appStarted) { appStarted = true; home(); }
 }
 
 async function activationRequest(action) {
@@ -136,7 +152,7 @@ async function pollActivation() {
   try {
     const result = await activationRequest('status');
     if (result.status === 'active') {
-      closeActivationGate();
+      await closeActivationGate();
       return;
     }
     if (result.status === 'blocked') {
@@ -156,7 +172,7 @@ async function requestActivation() {
   try {
     const result = await activationRequest('request');
     showActivationGate(result.code, result.status === 'active' ? 'Dispositivo autorizado. Iniciando WALKER TV…' : 'Código generado. Escríbelo en el panel para activar este dispositivo.');
-    if (result.status === 'active') return closeActivationGate();
+    if (result.status === 'active') return await closeActivationGate();
     await pollActivation();
     if (!appStarted && !activationPoll) activationPoll = setInterval(pollActivation, 5000);
   } catch (error) {
