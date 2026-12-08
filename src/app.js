@@ -1,14 +1,5 @@
-const items=[
-{title:'Horizonte perdido',type:'Película',year:'2025',genre:'Aventura',country:'Estados Unidos',language:'Español',img:'photo-1500530855697-b586d89ba3ee'},
-{title:'Código secreto',type:'Película',year:'2024',genre:'Acción',country:'Estados Unidos',language:'Español',img:'photo-1519608487953-e999c86e7455'},
-{title:'La última frontera',type:'Serie',year:'2025',genre:'Ciencia ficción',country:'Canadá',language:'Español',img:'photo-1446776811953-b23d57bd21aa'},
-{title:'Ecos del pasado',type:'Serie',year:'2023',genre:'Drama',country:'España',language:'Español',img:'photo-1470252649378-9c29740c9fa8'},
-{title:'Ciudad nocturna',type:'Película',year:'2024',genre:'Suspenso',country:'México',language:'Español',img:'photo-1519608487953-e999c86e7455'},
-{title:'Mundos salvajes',type:'Serie',year:'2025',genre:'Documental',country:'Reino Unido',language:'Inglés',img:'photo-1470770841072-f978cf4d019e'},
-{title:'Más allá del mar',type:'Película',year:'2023',genre:'Drama',country:'España',language:'Español',img:'photo-1518837695005-2083093ee35b'},
-{title:'Zona de impacto',type:'Película',year:'2025',genre:'Acción',country:'México',language:'Español',img:'photo-1518709268805-4e9042af9f23'}];
-const channels=[{title:'Cine Max',group:'Películas'},{title:'NOVA',group:'Entretenimiento'},{title:'Deportes HD',group:'Deportes'},{title:'Noticias 24',group:'Noticias'},{title:'Fútbol Total',group:'Deportes'},{title:'Arena Sports',group:'Deportes'}].map(c=>({...c,type:'Canal',year:'En vivo',genre:c.group,sports:/deport|sports|f[uú]tbol|football|soccer|espn|nba/i.test(c.title+' '+c.group),img:'photo-1522778119026-d647f0596c20'}));
-const catalog=[...items,...channels];const isSportsChannel=x=>x.type==='Canal'&&(x.sports||/deport|sports|f[uú]tbol|football|soccer|espn|nba|nfl|tenis/i.test([x.title,x.group,x.genre].join(' ')));
+let catalog=[];
+const isSportsChannel=x=>x.type==='Canal'&&(x.sports||/deport|sports|f[uú]tbol|football|soccer|espn|nba|nfl|tenis/i.test([x.title,x.group,x.genre].join(' ')));
 let saved=JSON.parse(localStorage.getItem('walker-saved')||'[]'),current='home',activeFilters={genre:'',year:'',country:'',language:''};
 const image=id=>'https://images.unsplash.com/'+id+'?auto=format&fit=crop&w=600&q=80';
 const card=x=>'<article class="media-card" data-title="'+x.title+'"><div class="poster"><img src="'+image(x.img||'photo-1489599849927-2ee91cede3ba')+'" alt="'+x.title+'" loading="lazy"></div><div class="media-title">'+x.title+'</div><div class="media-sub">'+x.type+' · '+x.year+' · '+(x.genre||'')+'</div></article>';
