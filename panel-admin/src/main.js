@@ -186,7 +186,7 @@ function pageContent(active) {
       <button class="feature-card" data-page="devices"><div class="feature-icon green">${icon('devices')}</div><h3>Dispositivos</h3><p>Consulta los equipos vinculados a cada licencia.</p><span>Ver dispositivos <b>↗</b></span></button>
     </div>
     <div class="notice-card"><div class="notice-symbol">i</div><div><b>Configuración inicial</b><p>El acceso de administrador ya está preparado. Las operaciones de licencias y contenido se habilitarán al conectar las funciones seguras del servidor.</p></div></div>`;
-  if (active === 'content') return '<div id="content-sources-root"><div class="empty-state"><div class="empty-icon">${icon(\'tv\')}</div><h2>Cargando fuentes…</h2></div></div>';
+  if (active === 'content') return `<div id="content-sources-root"><div class="empty-state"><div class="empty-icon">${icon('tv')}</div><h2>Cargando fuentes…</h2></div></div>`;
   const copy = {
     codes:['Gestiona licencias de WALKER TV','Aquí podrás generar códigos, definir su duración, asignar dispositivos y bloquear accesos.','La gestión de códigos estará disponible cuando conectemos el servicio seguro de activación.'],
     content:['Administra tus listas y proveedores','Aquí podrás registrar listas M3U o conexiones Xtream Codes para distribuir contenido autorizado.','Las credenciales se almacenarán cifradas en el servidor; no se guardarán en el navegador.'],
@@ -270,6 +270,7 @@ async function renderContentSources(editing = null) {
       return;
     }
     if (sourceType === 'xtream' && password) payload.password = password;
+    else if (sourceType === 'm3u' || selected?.source_type !== 'xtream') payload.password = null;
     button.disabled = true;
     button.textContent = 'Guardando…';
     let result;
