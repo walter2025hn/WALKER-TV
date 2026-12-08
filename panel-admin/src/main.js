@@ -92,7 +92,10 @@ async function signIn(event) {
     password: String(form.get('password'))
   });
   if (error) {
-    renderLogin(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
+    const message = error.code === 'email_not_confirmed' || /email not confirmed/i.test(error.message)
+      ? 'Debes verificar tu correo antes de iniciar sesión. Revisa tu bandeja de entrada y la carpeta de spam.'
+      : error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message;
+    renderLogin(message);
     return;
   }
   await loadSession();
@@ -101,6 +104,10 @@ async function signIn(event) {
 async function loadSession() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return renderLogin();
+  if (!user.email_confirmed_at) {
+    await supabase.auth.signOut();
+    return renderLogin('Tu correo aún no está verificado. Abre el enlace de confirmación que enviamos a tu email antes de entrar.');
+  }
   currentUser = user;
   const { data, error } = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
   if (error || !data) {
