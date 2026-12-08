@@ -38,3 +38,13 @@ using (
 with check (
   exists (select 1 from public.admin_users au where au.user_id = (select auth.uid()))
 );
+
+
+-- Campos para identificar y actualizar elementos importados desde M3U/Xtream.
+alter table public.content_items
+  add column if not exists external_id text,
+  add column if not exists is_imported boolean not null default false;
+
+create unique index if not exists content_items_source_external_uidx
+  on public.content_items (source_id, external_id)
+  where external_id is not null;
