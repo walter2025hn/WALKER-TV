@@ -1,0 +1,6 @@
+{
+  "name":"walker-tv","version":"1.0.0","description":"WALKER TV - prototipo de escritorio tipo streaming",
+  "main":"src/main.js","scripts":{"start":"electron .","dist":"electron-builder"},
+  "devDependencies":{"electron":"^33.2.1","electron-builder":"^25.1.8"},
+  "build":{"appId":"com.walkertv.desktop","productName":"WALKER TV","win":{"target":["nsis"]},"directories":{"output":"release"}}
+}
