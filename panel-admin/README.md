@@ -42,3 +42,14 @@ La clave anon/publishable puede estar en el frontend si Row Level Security está
 - [ ] API de activación y vinculación de dispositivos para la aplicación Electron.
 
 Los módulos que aún no tienen backend se muestran como preparados, no como funciones activas.
+
+
+## Activación de dispositivos
+
+1. Abre Supabase > SQL Editor y ejecuta `sql/activation-codes.sql`.
+2. Espera a que Vercel despliegue la versión del panel que incluye **Códigos de activación**.
+3. Abre la aplicación WALKER TV en Windows. La pantalla mostrará el código único de ese equipo.
+4. Entra al panel con tu cuenta de administrador, abre **Códigos de activación** y pulsa **Activar** junto al código que te compartió el cliente.
+5. La aplicación detectará la autorización automáticamente en unos segundos.
+
+Cada código queda vinculado a la instalación que lo solicitó. Puedes bloquear un dispositivo desde el mismo panel. No compartas el identificador interno del dispositivo ni credenciales de Supabase.
