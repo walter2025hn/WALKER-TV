@@ -195,3 +195,15 @@ header strong{font-weight:800}
 .featured-overlay small{color:#e0e5ef;font-size:9px;font-weight:600;text-shadow:0 1px 5px #000}
 .featured-rank{position:absolute;z-index:2;top:8px;left:10px;color:#fff;font:800 29px 'Plus Jakarta Sans',sans-serif;line-height:1;text-shadow:0 2px 9px #000b,-1px -1px 0 #fff8,1px 1px 0 #fff8}
 @media(max-width:600px){.featured-row{gap:12px}.featured-row .featured-card{flex-basis:235px}.featured-overlay{left:11px;right:11px;bottom:10px}.featured-overlay strong{font-size:14px}}
+
+
+/* Hero destacado rotativo estilo streaming */
+#hero{background-position:center;background-size:cover;transition:background-image .65s ease}
+.hero-slide-copy{max-width:620px;animation:heroSlideIn .55s ease both}
+.hero-slide-copy h1{max-width:620px;text-shadow:0 3px 24px #000b}
+.hero-slide-copy p{max-width:480px;text-shadow:0 2px 12px #000}
+.hero-progress{display:flex;gap:7px;align-items:center;margin-top:25px}
+.hero-progress span{height:4px;width:25px;border-radius:5px;background:#ffffff55;transition:width .25s,background .25s}
+.hero-progress span.active{width:48px;background:var(--accent2);box-shadow:0 0 12px var(--accent)}
+@keyframes heroSlideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.hero-slide-copy{animation:none}#hero{transition:none}}
