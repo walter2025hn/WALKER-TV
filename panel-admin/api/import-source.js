@@ -3,26 +3,41 @@ import { createClient } from '@supabase/supabase-js';
 const json = (res, status, body) => res.status(status).setHeader('Content-Type', 'application/json').send(body);
 
 function parseM3U(text) {
-  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/);
-  const rows = [];
+  const lines = text.replace(/^\\uFEFF/, '').split(/\\r?\\n/);
+  const entries = [];
   let meta = '';
+  let groupOverride = '';
+  const attr = (line, name) => line.match(new RegExp('(?:^|\\\\s)' + name + '="([^"]*)"', 'i'))?.[1] || null;
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) continue;
     if (line.startsWith('#EXTINF')) { meta = line; continue; }
+    if (line.startsWith('#EXTGRP:')) { groupOverride = line.slice(8).trim(); continue; }
     if (line.startsWith('#')) continue;
     if (!meta) continue;
-    const title = meta.split(',').slice(1).join(',').trim() || 'Sin título';
-    const attr = (name) => meta.match(new RegExp(name + '="([^"]*)"', 'i'))?.[1] || null;
-    const group = attr('group-title') || 'General';
+    const title = meta.split(',').slice(1).join(',').trim() || attr(meta, 'tvg-name') || 'Sin título';
+    const group = groupOverride || attr(meta, 'group-title') || 'General';
+    const logo = attr(meta, 'tvg-logo');
     const lower = (group + ' ' + title + ' ' + line).toLowerCase();
-    const type = /pel[ií]cula|movie|vod|cine/.test(lower) ? 'movie' : /serie|series|season|episodio/.test(lower) ? 'series' : 'channel';
-    rows.push({ external_id: line, content_type: type, title: title.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: attr('tvg-logo') });
+    const seriesGroup = /serie|series|tv show|temporada|season/.test(group.toLowerCase());
+    const episodeMatch = title.match(/^(.*?)(?:\\s+|[._-])(?:s(\\d{1,2})e(\\d{1,3})|temporada[ ._-]?(\\d+)[ ._-]?(?:episodio|capitulo)[ ._-]?(\\d+))/i);
+    const looksMovie = /pel[ií]cula|movie|vod|cine|film/.test(lower);
+    const looksSeries = seriesGroup || /serie|series|season|episodio|cap[ií]tulo|s\\d{1,2}e\\d{1,3}/i.test(lower);
+    if (looksSeries && episodeMatch) {
+      const parent = episodeMatch[1].replace(/[._-]+/g, ' ').trim() || title;
+      const seriesId = 'm3u-series:' + parent.toLowerCase().replace(/\\s+/g, '-');
+      entries.push({ external_id: seriesId, content_type: 'series', title: parent.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: logo });
+      entries.push({ external_id: 'm3u-episode:' + line, content_type: 'episode', title: title.slice(0,180), parent_title: parent.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: logo });
+    } else {
+      entries.push({ external_id: 'm3u:' + line, content_type: looksMovie ? 'movie' : looksSeries ? 'series' : 'channel', title: title.slice(0,180), stream_url: line, category: group.slice(0,100), poster_url: logo });
+    }
     meta = '';
+    groupOverride = '';
   }
-  return rows;
+  const unique = new Map();
+  for (const item of entries) if (!unique.has(item.external_id)) unique.set(item.external_id, item);
+  return [...unique.values()];
 }
-
 async function readJson(url) {
   const response = await fetch(url, { headers: { 'User-Agent': 'WALKER-TV-Catalog/1.0' } });
   if (!response.ok) throw new Error('El proveedor respondió HTTP ' + response.status);
@@ -67,13 +82,22 @@ export default async function handler(req, res) {
         readJson(api + '&action=get_vod_categories'),
         readJson(api + '&action=get_series_categories')
       ]);
+      const asArray = (value, label) => {
+        if (Array.isArray(value)) return value;
+        if (value && typeof value === 'object' && value.error) throw new Error('Xtream Codes: ' + value.error);
+        throw new Error('El proveedor no devolvió un catálogo válido para ' + label + '. Verifica usuario, contraseña y URL.');
+      };
+      const liveRows = asArray(live, 'canales');
+      const vodRows = asArray(vod, 'películas');
+      const seriesRows = asArray(series, 'series');
+      const categoryRows = [...(Array.isArray(liveCats)?liveCats:[]), ...(Array.isArray(vodCats)?vodCats:[]), ...(Array.isArray(seriesCats)?seriesCats:[])];
       const categoryMap = new Map();
-      for (const c of [...(liveCats || []), ...(vodCats || []), ...(seriesCats || [])]) categoryMap.set(String(c.category_id), c.category_name);
-      for (const item of live || []) rows.push({ external_id: 'live:' + item.stream_id, content_type: 'channel', title: item.name, stream_url: base + '/live/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'ts'), category: categoryMap.get(String(item.category_id)) || 'Canales', poster_url: item.stream_icon || null });
-      for (const item of vod || []) rows.push({ external_id: 'vod:' + item.stream_id, content_type: 'movie', title: item.name, stream_url: base + '/movie/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'mp4'), category: categoryMap.get(String(item.category_id)) || 'Películas', poster_url: item.stream_icon || null });
-      for (const item of series || []) rows.push({ external_id: 'series:' + item.series_id, content_type: 'series', title: item.name, stream_url: base + '/series/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.series_id, category: categoryMap.get(String(item.category_id)) || 'Series', poster_url: item.cover || null });
+      for (const c of categoryRows) categoryMap.set(String(c.category_id), c.category_name);
+      for (const item of liveRows) rows.push({ external_id: 'live:' + item.stream_id, content_type: 'channel', title: item.name, stream_url: base + '/live/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'ts'), category: categoryMap.get(String(item.category_id)) || 'Canales', poster_url: item.stream_icon || null });
+      for (const item of vodRows) rows.push({ external_id: 'vod:' + item.stream_id, content_type: 'movie', title: item.name, stream_url: base + '/movie/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.stream_id + '.' + (item.container_extension || 'mp4'), category: categoryMap.get(String(item.category_id)) || 'Películas', poster_url: item.stream_icon || null });
+      for (const item of seriesRows) rows.push({ external_id: 'series:' + item.series_id, content_type: 'series', title: item.name, stream_url: base + '/series/' + encodeURIComponent(source.username) + '/' + encodeURIComponent(source.password || '') + '/' + item.series_id, category: categoryMap.get(String(item.category_id)) || 'Series', poster_url: item.cover || null });
       // Importa episodios de las primeras 200 series por sincronización para evitar saturar al proveedor.
-      const seriesToExpand = (series || []).slice(0, 200);
+      const seriesToExpand = seriesRows.slice(0, 200);
       for (let i = 0; i < seriesToExpand.length; i += 8) {
         const batch = await Promise.all(seriesToExpand.slice(i, i + 8).map(async (serie) => {
           try { return await readJson(api + '&action=get_series_info&series_id=' + encodeURIComponent(serie.series_id)); }
@@ -103,7 +127,7 @@ export default async function handler(req, res) {
       }
     } else return json(res, 400, { error: 'Tipo de lista no compatible.' });
 
-    if (!rows.length) return json(res, 200, { imported: 0, message: 'La lista se pudo leer, pero no se encontraron elementos.' });
+    if (!rows.length) return json(res, 200, { imported: 0, message: 'La lista se pudo leer, pero no se encontraron elementos. Comprueba que la URL entregue un archivo M3U o que el proveedor Xtream tenga catálogo.' });
     const chunks = [];
     for (let i = 0; i < rows.length; i += 500) chunks.push(rows.slice(i, i + 500));
     let imported = 0;
