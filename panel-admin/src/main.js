@@ -254,7 +254,7 @@ async function renderContentSources(editing = null) {
     const payload = {
       name: String(values.get('name') || '').trim(),
       source_type: sourceType,
-      server_url: sourceType === 'xtream' ? String(values.get('server_url') || '').trim().replace(/\\/$/, '') : null,
+      server_url: sourceType === 'xtream' ? String(values.get('server_url') || '').trim().replace(/\/$/, '') : null,
       username: sourceType === 'xtream' ? String(values.get('username') || '').trim() : null,
       m3u_url: sourceType === 'm3u' ? String(values.get('m3u_url') || '').trim() : null,
       is_active: values.get('is_active') === 'on'
