@@ -63,6 +63,55 @@ function renderLogin(message = '', mode = 'signin', success = false) {
   document.querySelector('#switch-auth').addEventListener('click', () => renderLogin('', creating ? 'signin' : 'signup'));
 }
 
+function renderVerification(email, message = '') {
+  root.innerHTML = `
+    <main class="auth-layout">
+      <section class="auth-art">
+        <div class="auth-glow"></div>
+        <div class="brand-lockup"><img class="auth-logo" src="/walker-tv-logo.svg" alt="WALKER TV — Panel Administrativo" /></div>
+        <div class="auth-copy"><span class="eyebrow">VERIFICACIÓN DE CUENTA</span><h1>Un paso más.<br><em>Tu acceso seguro.</em></h1><p>Confirma que tienes acceso al correo electrónico registrado.</p></div>
+        <div class="auth-foot">PANEL ADMIN WALKER TV <span>•</span> ACCESO PRIVADO</div>
+      </section>
+      <section class="auth-side">
+        <form class="login-card" id="verify-form">
+          <div class="mobile-brand"><img class="mobile-logo" src="/walker-tv-logo.svg" alt="WALKER TV" /></div>
+          <span class="eyebrow">CÓDIGO DE SEGURIDAD</span>
+          <h2>Verifica tu correo</h2>
+          <p class="muted">Enviamos un código de 6 dígitos a <b>${escapeHtml(email)}</b>. Escríbelo aquí para activar tu cuenta.</p>
+          <input type="hidden" name="email" value="${escapeHtml(email)}" />
+          <label for="email-code">Código de verificación</label>
+          <input id="email-code" name="token" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" placeholder="000000" required />
+          <div class="form-message" role="status">${escapeHtml(message)}</div>
+          <button class="primary-button" type="submit">Verificar correo <span>→</span></button>
+          <p class="auth-switch">¿No recibiste el código? <button type="button" id="resend-code">Reenviar código</button></p>
+          <p class="auth-switch"><button type="button" id="back-login">Volver al inicio de sesión</button></p>
+          <div class="secure-note">${icon('shield')} Código temporal de un solo uso</div>
+        </form>
+      </section>
+    </main>`;
+  document.querySelector('#verify-form').addEventListener('submit', verifyEmailCode);
+  document.querySelector('#resend-code').addEventListener('click', async () => {
+    const button = document.querySelector('#resend-code');
+    button.disabled = true;
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    renderVerification(email, error ? error.message : 'Te enviamos un nuevo código. Revisa tu correo y spam.');
+  });
+  document.querySelector('#back-login').addEventListener('click', () => renderLogin());
+}
+
+async function verifyEmailCode(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const email = String(form.get('email')).trim();
+  const token = String(form.get('token')).trim();
+  const button = event.currentTarget.querySelector('.primary-button');
+  button.disabled = true;
+  button.textContent = 'Verificando código…';
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+  if (error) return renderVerification(email, 'El código no es válido o ha caducado. Comprueba los 6 dígitos o solicita otro.');
+  await loadSession();
+}
+
 async function signUp(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
@@ -72,13 +121,12 @@ async function signUp(event) {
   const { data, error } = await supabase.auth.signUp({
     email: String(form.get('email')).trim(),
     password: String(form.get('password')),
-    options: { data: { username: String(form.get('username')).trim() }, emailRedirectTo: window.location.origin }
+    options: { data: { username: String(form.get('username')).trim() } }
   });
   if (error) return renderLogin(error.message, 'signup');
-  if (data.session) {
-    return renderLogin('Cuenta creada. Tu acceso quedará pendiente hasta que el administrador autorice esta cuenta.', 'signin', true);
-  }
-  renderLogin('Te enviamos un correo para confirmar tu cuenta. Después solicita al administrador que habilite tu acceso.', 'signin', true);
+  if (data.user && !data.user.email_confirmed_at) return renderVerification(String(form.get('email')).trim(), 'Revisa tu correo: te enviamos un código de 6 dígitos.');
+  if (data.session) return renderLogin('Correo verificado. Tu acceso quedará pendiente hasta que el administrador autorice esta cuenta.', 'signin', true);
+  renderLogin('Cuenta creada. Inicia sesión cuando tu correo esté verificado.', 'signin', true);
 }
 
 async function signIn(event) {
@@ -106,7 +154,7 @@ async function loadSession() {
   if (!user) return renderLogin();
   if (!user.email_confirmed_at) {
     await supabase.auth.signOut();
-    return renderLogin('Tu correo aún no está verificado. Abre el enlace de confirmación que enviamos a tu email antes de entrar.');
+    return renderVerification(user.email || '', 'Tu correo aún no está verificado. Introduce el código de 6 dígitos que enviamos a tu email.');
   }
   currentUser = user;
   const { data, error } = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
