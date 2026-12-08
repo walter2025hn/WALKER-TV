@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       let parsedBase;
       try { parsedBase = new URL(source.server_url); } catch { throw new Error('La URL del servidor Xtream no es válida.'); }
       if (!['http:', 'https:'].includes(parsedBase.protocol)) throw new Error('El servidor Xtream debe usar http:// o https://.');
-      const base = parsedBase.href.replace(/\\/$/, '');
+      const base = parsedBase.href.replace(/\/$/, '');
       const params = new URLSearchParams({ username: source.username, password: source.password });
       const api = base + '/player_api.php?' + params.toString();
       let live, vod, series, liveCats, vodCats, seriesCats;
