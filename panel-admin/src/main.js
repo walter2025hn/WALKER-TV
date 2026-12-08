@@ -22,7 +22,8 @@ const icon = (name) => {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name] || paths.grid}</svg>`;
 };
 
-function renderLogin(message = '') {
+function renderLogin(message = '', mode = 'signin', success = false) {
+  const creating = mode === 'signup';
   root.innerHTML = `
     <main class="auth-layout">
       <section class="auth-art">
@@ -34,20 +35,23 @@ function renderLogin(message = '') {
       <section class="auth-side">
         <form class="login-card" id="login-form">
           <div class="mobile-brand"><img class="mobile-logo" src="/walker-tv-logo.svg" alt="WALKER TV" /></div>
-          <span class="eyebrow">BIENVENIDO DE NUEVO</span>
-          <h2>Iniciar sesión</h2>
-          <p class="muted">Ingresa con tu cuenta de administrador.</p>
+          <span class="eyebrow">${creating ? 'ÚNETE A WALKER TV' : 'BIENVENIDO DE NUEVO'}</span>
+          <h2>${creating ? 'Crear cuenta' : 'Iniciar sesión'}</h2>
+          <p class="muted">${creating ? 'Registra tu cuenta para solicitar acceso al panel.' : 'Entra con tu cuenta de administrador.'}</p>
           <label for="email">Correo electrónico</label>
-          <input id="email" name="email" type="email" autocomplete="username" placeholder="admin@tudominio.com" required />
+          <input id="email" name="email" type="email" autocomplete="username" placeholder="tu@correo.com" required />
           <label for="password">Contraseña</label>
-          <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña" required /><button class="password-toggle" type="button" id="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>
-          <div class="form-message" role="status">${escapeHtml(message)}</div>
-          <button class="primary-button" type="submit">Entrar al panel <span>→</span></button>
+          <div class="password-wrap"><input id="password" name="password" type="password" autocomplete="${creating ? 'new-password' : 'current-password'}" placeholder="${creating ? 'Crea una contraseña segura' : 'Escribe tu contraseña'}" minlength="6" required /><button class="password-toggle" type="button" id="toggle-password" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></div>
+          <div class="form-message ${success ? 'success-message' : ''}" role="status">${escapeHtml(message)}</div>
+          <button class="primary-button" type="submit">${creating ? 'Crear mi cuenta' : 'Entrar al panel'} <span>→</span></button>
+          <div class="auth-separator"><span>O CONTINÚA CON</span></div>
+          <button class="google-button" type="button" id="google-login"><span class="google-g">G</span> Continuar con Google</button>
+          <p class="auth-switch">${creating ? '¿Ya tienes una cuenta?' : '¿Aún no tienes cuenta?'} <button type="button" id="switch-auth">${creating ? 'Inicia sesión' : 'Crear cuenta'}</button></p>
           <div class="secure-note">${icon('shield')} Acceso protegido por Supabase Authentication</div>
         </form>
       </section>
     </main>`;
-  document.querySelector('#login-form').addEventListener('submit', signIn);
+  document.querySelector('#login-form').addEventListener('submit', creating ? signUp : signIn);
   document.querySelector('#toggle-password').addEventListener('click', () => {
     const field = document.querySelector('#password');
     const toggle = document.querySelector('#toggle-password');
@@ -57,8 +61,39 @@ function renderLogin(message = '') {
     toggle.setAttribute('aria-label', visible ? 'Ocultar contraseña' : 'Mostrar contraseña');
     toggle.setAttribute('aria-pressed', String(visible));
   });
+  document.querySelector('#switch-auth').addEventListener('click', () => renderLogin('', creating ? 'signin' : 'signup'));
+  document.querySelector('#google-login').addEventListener('click', signInWithGoogle);
 }
 
+async function signUp(event) {
+  event.preventDefault();
+  const form = new FormData(event.currentTarget);
+  const button = event.currentTarget.querySelector('.primary-button');
+  button.disabled = true;
+  button.textContent = 'Creando cuenta…';
+  const { data, error } = await supabase.auth.signUp({
+    email: String(form.get('email')).trim(),
+    password: String(form.get('password')),
+    options: { emailRedirectTo: window.location.origin }
+  });
+  if (error) return renderLogin(error.message, 'signup');
+  if (data.session) {
+    return renderLogin('Cuenta creada. Tu acceso quedará pendiente hasta que el administrador autorice esta cuenta.', 'signin', true);
+  }
+  renderLogin('Te enviamos un correo para confirmar tu cuenta. Después solicita al administrador que habilite tu acceso.', 'signin', true);
+}
+
+async function signInWithGoogle() {
+  const button = document.querySelector('#google-login');
+  button.disabled = true;
+  button.textContent = 'Conectando con Google…';
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin }
+  });
+  if (error) renderLogin(error.message);
+}
+ 
 async function signIn(event) {
   event.preventDefault();
   const form = new FormData(event.currentTarget);
