@@ -99,8 +99,7 @@ function showActivationGate(code = '··········', message = 'Conectando
       const value = document.getElementById('activation-code').textContent;
       if (value && !value.includes('·')) navigator.clipboard?.writeText(value);
     };
-    document.getElementById('retry-activation').onclick = () => // Modo de prueba temporal: conecta Xtream desde Configuración sin activar el dispositivo.
-if (!appStarted) { appStarted = true; home(); }
+    document.getElementById('retry-activation').onclick = () => requestActivation();
   }
   document.getElementById('activation-code').textContent = code;
   const status = document.getElementById('activation-message');
