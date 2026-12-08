@@ -4,7 +4,7 @@ const path = require('node:path');
 app.setAppUserModelId('com.walkertv.desktop');
 
 function createWindow() {
-  const iconPath = path.join(__dirname, 'assets', 'walker-logo.png');
+  const iconPath = path.join(__dirname, 'assets', 'walker-logo-small.ico');
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
