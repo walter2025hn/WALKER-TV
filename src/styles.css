@@ -114,3 +114,47 @@ header strong{font-size:15px;font-weight:700;letter-spacing:-.035em}
 .brand-caption{font-family:'Inter',sans-serif;font-weight:600;letter-spacing:.19em}
 ::selection{background:#168cff55;color:#fff}
 @media(max-width:600px){h1{letter-spacing:-.045em}.section h2{font-size:17px}}
+
+
+/* Temas cromáticos completos: se aplican a todas las vistas */
+:root{--surface:#151b2a;--text:#f7f7fc}
+body{background:radial-gradient(ellipse at 80% 0%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 38%),var(--bg);color:var(--text)}
+.sidebar{background:linear-gradient(180deg,var(--panel2),var(--bg) 78%);border-color:color-mix(in srgb,var(--text) 9%,transparent)}
+.nav-item{color:var(--muted)}
+.nav-item:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--text)}
+.nav-item.active{background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 30%,var(--panel)),color-mix(in srgb,var(--accent) 10%,var(--panel)));border-color:color-mix(in srgb,var(--accent2) 45%,transparent);box-shadow:inset 3px 0 var(--accent2),0 5px 20px color-mix(in srgb,var(--accent) 15%,transparent)}
+.nav-item.active svg,.settings-icon{color:var(--accent2)}
+.search-box,.settings-search,.settings-card,.channel,.filter-panel{background:var(--panel);border-color:color-mix(in srgb,var(--text) 10%,transparent);color:var(--text)}
+.search-box input,.settings-search input{color:var(--text)}
+#hero{background-color:var(--panel2);border-color:color-mix(in srgb,var(--text) 10%,transparent)}
+h1 em,.section h2:before,.hero-kicker,.eyebrow{color:var(--accent2)}
+.section h2:before{background:linear-gradient(var(--accent2),var(--accent))}
+.section p,.media-sub,.channel small,.settings-heading p{color:var(--muted)}
+.poster{background:var(--panel2);border-color:color-mix(in srgb,var(--text) 10%,transparent)}
+.media-card:hover .poster{border-color:color-mix(in srgb,var(--accent2) 65%,transparent);box-shadow:0 8px 25px color-mix(in srgb,var(--accent) 20%,transparent)}
+.channel{background:linear-gradient(135deg,var(--panel2),var(--panel))}
+.channel-icon-wrap,.settings-icon{background:color-mix(in srgb,var(--accent) 18%,var(--panel2))}
+#explore,.action,.settings-action{background:linear-gradient(110deg,var(--accent),color-mix(in srgb,var(--accent) 70%,var(--accent2)));box-shadow:0 7px 24px color-mix(in srgb,var(--accent) 28%,transparent)}
+.settings-hero{background:radial-gradient(ellipse at 88% 20%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 38%),linear-gradient(115deg,var(--panel2),var(--panel) 75%)}
+.settings-jumps button{background:var(--panel);color:var(--muted);border-color:color-mix(in srgb,var(--text) 10%,transparent)}
+.settings-jumps button.selected{color:var(--text);background:color-mix(in srgb,var(--accent) 22%,var(--panel));border-color:color-mix(in srgb,var(--accent) 55%,transparent);box-shadow:inset 0 -2px var(--accent)}
+.settings-heading h3,.setting-toggle b,.about-line b,.media-title{color:var(--text)}
+.setting-field{color:var(--muted)}
+.setting-field select,.setting-field input,.filter-panel select{background:var(--bg);color:var(--text);border-color:color-mix(in srgb,var(--text) 14%,transparent)}
+.settings-reset,.settings-action.secondary,.filter-clear{background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--text);border-color:color-mix(in srgb,var(--accent) 32%,transparent)}
+.setting-toggle input:checked+.switch-ui{background:var(--accent)}
+.light-theme{--text:#182033;--muted:#64748b;--panel:#fff;--panel2:#e8eef7;--surface:#f5f7fb}
+.light-theme .sidebar{background:linear-gradient(180deg,#fff,#e9eef7)}
+.light-theme .nav-item{color:#526078}
+.light-theme .search-box,.light-theme .settings-search,.light-theme .settings-card,.light-theme .channel,.light-theme .filter-panel{background:#fff;color:#182033;border-color:#d8dfeb}
+.light-theme .search-box input,.light-theme .settings-search input{color:#182033}
+.light-theme .settings-jumps{background:linear-gradient(var(--bg) 75%,transparent)}
+.light-theme .settings-jumps button{background:#fff;color:#526078;border-color:#dce3ed}
+.light-theme .settings-heading h3,.light-theme .setting-toggle b,.light-theme .about-line b,.light-theme .media-title{color:#182033}
+.light-theme .setting-field select,.light-theme .setting-field input,.light-theme .filter-panel select{background:#f8faff;color:#182033;border-color:#d5deea}
+.palette-picker{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:5px 0}
+.palette-label{display:grid;gap:5px}
+.palette-label b{font-size:11px;color:var(--text)}
+.palette-label small{font-size:9px;color:var(--muted);line-height:1.5}
+.accent-swatch{width:25px;height:25px}
+@media(max-width:560px){.palette-picker{align-items:flex-start;flex-direction:column}}
