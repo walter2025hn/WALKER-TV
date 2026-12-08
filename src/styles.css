@@ -207,3 +207,22 @@ header strong{font-weight:800}
 .hero-progress span.active{width:48px;background:var(--accent2);box-shadow:0 0 12px var(--accent)}
 @keyframes heroSlideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.hero-slide-copy{animation:none}#hero{transition:none}}
+
+
+/* Pantalla de activación WALKER TV */
+.activation-gate{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 20%,#34266d 0%,#111326 42%,#070910 100%);color:#f7f7ff;font-family:'DM Sans',Arial,sans-serif}
+.activation-card{width:min(100%,480px);padding:42px 38px;text-align:center;border:1px solid #a18aff45;border-radius:22px;background:linear-gradient(150deg,#171d34f5,#0d1324f7);box-shadow:0 28px 100px #0009,0 0 70px #8668ff18}
+.activation-logo{width:190px;height:auto;max-height:100px;object-fit:contain;margin:0 auto 25px}
+.activation-eyebrow{font-size:10px;letter-spacing:2.5px;font-weight:900;color:#b9a9ff}
+.activation-card h1{font-size:29px;letter-spacing:-.8px;margin:12px 0 9px}
+.activation-description{font-size:13px;line-height:1.7;color:#aab5cc;margin:0 auto 24px;max-width:340px}
+.activation-code-box{padding:17px 10px;border:1px solid #8069d5;border-radius:12px;background:#090e1d;color:#d5caff;font:800 30px/1.2 'Space Grotesk',monospace;letter-spacing:5px;text-shadow:0 0 20px #a18aff55}
+.activation-copy,.activation-retry{width:100%;height:45px;border-radius:10px;font-size:12px;font-weight:900;margin-top:12px}
+.activation-copy{border:1px solid #7664c0;background:#302653;color:#e0d8ff}
+.activation-retry{border:1px solid #8b75f2;background:linear-gradient(100deg,#7058e8,#9876ff);color:#fff}
+.activation-copy:hover,.activation-retry:hover{filter:brightness(1.13)}
+.activation-copy:disabled,.activation-retry:disabled{opacity:.65}
+.activation-wait{min-height:38px;margin-top:18px;color:#a9b8d2;font-size:12px;line-height:1.6}
+.activation-wait.error{color:#ffadb5}
+.activation-foot{display:block;margin-top:25px;color:#6f7b95;font-size:9px;letter-spacing:2px;font-weight:800}
+@media(max-width:540px){.activation-card{padding:32px 22px}.activation-card h1{font-size:25px}.activation-code-box{font-size:25px;letter-spacing:4px}}
